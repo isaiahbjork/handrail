@@ -77,6 +77,19 @@ export function Report({ day }: { day: string }) {
         </section>
       )}
 
+      {(r.not_opened?.length ?? 0) > 0 && (
+        <section>
+          <h2>Received but not opened</h2>
+          <ul className="plain">
+            {r.not_opened!.map((m) => (
+              <li key={m.message_id}>
+                <span className="muted">{m.label}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {r.drafts.length > 0 && (
         <section>
           <h2>Follow-ups waiting for approval</h2>

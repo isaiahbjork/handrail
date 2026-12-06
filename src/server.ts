@@ -30,7 +30,7 @@ const Decision = z.object({
   action: z.enum(["approve", "reject"]),
   input: z.record(z.string(), z.unknown()).optional(),
   note: z.string().max(2000).optional(),
-  by: z.string().min(1).max(80).default("console"),
+  by: z.string().trim().min(1, "say who is deciding (by)").max(80),
 });
 
 export function createApp(opts: ServerOptions): { app: Hono; token: string } {

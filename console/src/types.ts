@@ -21,7 +21,7 @@ export interface ApprovalSummary {
   supplier: string;
   subject: string;
   lines: number;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "deciding" | "approved" | "rejected";
   edited: boolean;
   decided_by: string | null;
 }
@@ -92,7 +92,7 @@ export interface Approval {
   input: Draft;
   preview: Draft | null;
   reason: string | null;
-  status: "pending" | "approved" | "rejected";
+  status: "pending" | "deciding" | "approved" | "rejected";
   final_input: Draft | null;
   decided_by: string | null;
   decided_at: string | null;
@@ -136,6 +136,7 @@ export interface MorningReport {
   }>;
   updates: Array<{ line: string; supplier: string; status: string; quote: string; message_id: string }>;
   drafts: Array<{ supplier: string; lines: string[]; subject: string }>;
+  not_opened?: Array<{ message_id: string; label: string }>;
   lines: ReportLine[];
 }
 

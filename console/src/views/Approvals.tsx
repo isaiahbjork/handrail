@@ -6,7 +6,9 @@ import { Chip, Empty, longDay, shortDay } from "../ui.tsx";
 type LocalDecision = { status: "approved" | "rejected"; by: string; body?: string; note?: string };
 
 const statusOf = (a: Pick<ApprovalSummary, "status" | "edited">) =>
-  a.status === "pending" ? (
+  a.status === "deciding" ? (
+    <Chip tone="warn">Sending</Chip>
+  ) : a.status === "pending" ? (
     <Chip tone="accent">Waiting</Chip>
   ) : a.status === "rejected" ? (
     <Chip tone="bad">Rejected</Chip>
@@ -325,9 +327,11 @@ function Detail({
             ? local.status === "rejected"
               ? `Rejected in this tab: ${local.note}`
               : "Approved in this tab. In a live workspace this sends the email and logs the follow-up."
-            : a.status === "rejected"
-              ? `Rejected by ${a.decided_by}: ${a.note ?? "no reason given"}`
-              : `Approved by ${a.decided_by}${a.final_input ? " with edits" : ""}. Sent as ${a.result?.message_id ?? "-"}.`}
+            : a.status === "deciding"
+              ? `Being sent now. If it stays like this, the process stopped mid-send: check the outbox, then run late-orders release ${a.id}.`
+              : a.status === "rejected"
+                ? `Rejected by ${a.decided_by}: ${a.note ?? "no reason given"}`
+                : `Approved by ${a.decided_by}${a.final_input ? " with edits" : ""}. Sent as ${a.result?.message_id ?? "-"}.`}
         </p>
       )}
     </section>
