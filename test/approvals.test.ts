@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -9,7 +9,9 @@ import { Ledger } from "../src/ledger.ts";
 import { reply, scriptedModel, text, toolUse, usage } from "../src/testing.ts";
 import { defineTool, ToolError } from "../src/tool.ts";
 import { lateOrdersAgent } from "../examples/late-orders/agent.ts";
-import { runDay, Workspace } from "../examples/late-orders/day.ts";
+import { SampleData } from "../examples/late-orders/data.ts";
+import { FIXTURES, runDay, Workspace } from "../examples/late-orders/day.ts";
+import { MaildirMailbox } from "../examples/late-orders/mail.ts";
 import { Store } from "../examples/late-orders/store.ts";
 
 const fresh = (name: string) =>
@@ -184,5 +186,55 @@ describe("caps", () => {
     expect(model.requests.map((r) => r.model)).toEqual(["claude-sonnet-5-5"]); // the Haiku call never went out
     expect(ledger.steps(run.id)[1]).toMatchObject({ name: "summarize", status: "error" });
     expect(run).toMatchObject({ status: "stopped" });
+  });
+});
+
+describe("who a message is from", () => {
+  const raw = (from: string, auth: string[] = []) =>
+    [
+      ...auth.map((a) => `Authentication-Results: ${a}`),
+      `From: ${from}`,
+      "To: purchasing@harborline.example",
+      "Subject: Re: PO 10405",
+      "Message-ID: <x@y>",
+      "Date: Tue, 20 Oct 2026 08:00:00 +0200",
+      "",
+      "PO 10405 pos. 1 shipped 19.10.2026.",
+    ].join("\r\n");
+
+  async function parse(text: string) {
+    const dir = mkdtempSync(join(tmpdir(), "handrail-mail-"));
+    mkdirSync(join(dir, "cur"));
+    writeFileSync(join(dir, "cur", "1"), text);
+    return (await new MaildirMailbox(dir).list(new Date("2100-01-01")))[0]!;
+  }
+
+  it("is the From address, never the display name", async () => {
+    const data = new SampleData(FIXTURES);
+    const m = await parse(raw('"Petr Dvorak export@ostrava-bearings.example" <attacker@evil.example>'));
+    expect(m.address).toBe("attacker@evil.example");
+    expect(data.supplierFor(m.address)).toBeNull();
+    expect(data.supplierFor((await parse(raw("Petr <export@ostrava-bearings.example>"))).address)?.id).toBe(
+      "OST",
+    );
+  });
+
+  it("is trusted only on DMARC or DKIM aligned with the From domain, read from the topmost header", async () => {
+    const from = "Petr <export@ostrava-bearings.example>";
+    const mx = "mx.harborline.example";
+    expect(
+      (await parse(raw(from, [`${mx}; dkim=pass header.d=ostrava-bearings.example; spf=pass`])))
+        .authenticated,
+    ).toBe(true);
+    expect(
+      (await parse(raw(from, [`${mx}; dmarc=pass header.from=ostrava-bearings.example`]))).authenticated,
+    ).toBe(true);
+    // SPF and DKIM for the attacker's own domain prove nothing about the From domain.
+    expect((await parse(raw(from, [`${mx}; spf=pass; dkim=pass header.d=evil.example`]))).authenticated).toBe(
+      false,
+    );
+    // A header the sender wrote into the message sits below the one the receiving server added.
+    expect((await parse(raw(from, [`${mx}; dkim=fail`, `forged; dmarc=pass`]))).authenticated).toBe(false);
+    expect((await parse(raw(from))).authenticated).toBeUndefined();
   });
 });

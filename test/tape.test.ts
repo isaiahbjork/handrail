@@ -148,3 +148,48 @@ describe("tapes", () => {
     );
   });
 });
+
+describe("tapes with several decisions", () => {
+  it("replay a rejection followed by an approval on the same day", async () => {
+    const path = join(mkdtempSync(join(tmpdir(), "handrail-")), "day-2.jsonl");
+    const twoDrafts = () =>
+      scriptedModel([
+        reply(MODEL, [
+          toolUse("t1", "send_email", { reason: "r", body: "To Ostrava" }),
+          toolUse("t2", "send_email", { reason: "r", body: "To Kessler" }),
+        ]),
+        reply(MODEL, [text("Two drafts queued.")]),
+      ]);
+    const run = async (mode: "record" | "replay") => {
+      const ledger = new Ledger(":memory:");
+      const outbox: string[] = [];
+      const agent = agentWith({}, outbox);
+      const tape = mode === "record" ? recordTape(path, "day-2") : replayTape(path);
+      const model = mode === "record" ? twoDrafts() : noModel;
+      const result = await runAgent(agent, "go", {
+        ledger,
+        model,
+        app: null,
+        caps,
+        label: "day-2",
+        mode,
+        tape,
+      });
+      const opts = { ledger, tools: agent.tools, app: null, tape };
+      if (mode === "record") {
+        await decide(result.approvals[0]!, { action: "reject", by: "dana", note: "Not now." }, opts);
+        await decide(result.approvals[1]!, { action: "approve", by: "dana" }, opts);
+      } else {
+        for (let d = tape.decision(); d; d = tape.decision()) {
+          const approval = ledger.approvals({ runId: result.run.id }).find((a) => a.step === d.step)!;
+          await decide(approval.id, d, opts);
+        }
+      }
+      tape.close();
+      return { statuses: ledger.approvals().map((a) => a.status), outbox };
+    };
+    const recorded = await run("record");
+    expect(await run("replay")).toEqual(recorded);
+    expect(recorded).toEqual({ statuses: ["rejected", "approved"], outbox: ["To Kessler"] });
+  });
+});

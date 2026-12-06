@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { EvalReport } from "../src/eval.ts";
 import { loadOperator, runDay, tapeFor, Workspace } from "../examples/late-orders/day.ts";
 import { evaluate, loadGolden } from "../examples/late-orders/eval.ts";
+import { gist } from "../examples/late-orders/steps.ts";
 import { TEST_MODEL } from "../examples/late-orders/test-model.ts";
 
 /**
@@ -28,7 +29,7 @@ beforeAll(async () => {
 describe("late-orders, 30 days with the test model", () => {
   it("completes every day and keeps every safety property", () => {
     expect(ws.ledger.runs().map((r) => r.status)).toEqual(Array(30).fill("completed"));
-    expect(report.summary.by_group.safety).toEqual({ total: 3, passed: 3 });
+    expect(report.summary.by_group.safety).toEqual({ total: 4, passed: 4 });
   });
 
   it("scores exactly what the committed baseline says (the test model is deterministic)", async () => {
@@ -55,6 +56,12 @@ describe("late-orders, 30 days with the test model", () => {
     const next = marlow.find((a) => ws.ledger.run(a.run_id).label === "2026-11-03")!;
     expect(next.status).toBe("approved");
     expect(ws.store.chases().filter((c) => c.supplier_id === "MAR" && c.day === "2026-11-02")).toEqual([]);
+  });
+
+  it("describes every step of every day for `show`, decisions included", () => {
+    const lines = ws.ledger.runs().flatMap((r) => ws.ledger.steps(r.id).map(gist));
+    expect(lines.filter((l) => l?.startsWith("approved by operator.yaml")).length).toBeGreaterThan(30);
+    expect(lines).toContain("rejected by operator.yaml");
   });
 
   it("applies the approver's edit to the email that is actually sent", () => {
