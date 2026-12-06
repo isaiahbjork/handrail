@@ -2,7 +2,7 @@
 
 Agents that act, with approvals, a log of every decision, and replayable evals. TypeScript on the Claude Messages API.
 
-<p align="center"><img src="docs/flow.gif" width="900" alt="The console: a person edits and approves a follow-up email, the agent's next run reads the supplier's reply and records the ship date with the quoted sentence, the morning report updates, and the eval report scores the run."></p>
+<p align="center"><img src="docs/flow.gif" width="900" alt="The console. A person edits a waiting follow-up email to Pinecrest Hydraulics and approves it. Then, on Nov 5, the follow-up sent to Kessler Fasteners; on Nov 6, the run timeline shows the agent reading Kessler's reply and recording the ship dates; the morning report lists them with the quoted sentences; the eval report scores the month."></p>
 
 **[Open the console](https://isaiahbjork.github.io/handrail/)** (sample data, no sign-in) · [Eval report](https://isaiahbjork.github.io/handrail/#/evals) · [Worked example](examples/late-orders)
 
