@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { loadManifest, serverToken } from "./data.ts";
+import { invalidate, loadManifest, serverToken } from "./data.ts";
 import type { Manifest } from "./types.ts";
 import { Approvals } from "./views/Approvals.tsx";
 import { Evals } from "./views/Evals.tsx";
@@ -76,7 +76,7 @@ export function App() {
       {route.tab !== "evals" && <DayStrip days={manifest.days} approvals={manifest.approvals} selected={day} onSelect={(d) => go(route.tab, d)} />}
 
       <main className="view">
-        {route.tab === "approvals" && <Approvals manifest={manifest} day={day} live={live} token={token} onChanged={() => setVersion((v) => v + 1)} onOpenDay={(d) => go("approvals", d)} />}
+        {route.tab === "approvals" && <Approvals manifest={manifest} day={day} live={live} token={token} onChanged={() => (invalidate(), setVersion((v) => v + 1))} onOpenDay={(d) => go("approvals", d)} />}
         {route.tab === "timeline" && <Timeline day={day} key={`t${day}${version}`} />}
         {route.tab === "report" && <Report day={day} key={`r${day}${version}`} />}
         {route.tab === "evals" && <Evals />}

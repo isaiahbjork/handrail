@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { loadDay, sendDecision } from "../data.ts";
+import { approverName, loadDay, sendDecision, setApproverName } from "../data.ts";
 import type { Approval, ApprovalSummary, DayFile, Manifest, ReportLine } from "../types.ts";
 import { Chip, Empty, longDay, shortDay } from "../ui.tsx";
 
-type LocalDecision = { status: "approved" | "rejected"; body?: string; note?: string };
+type LocalDecision = { status: "approved" | "rejected"; by: string; body?: string; note?: string };
 
 const statusOf = (a: Pick<ApprovalSummary, "status" | "edited">) =>
   a.status === "pending" ? <Chip tone="accent">Waiting</Chip> : a.status === "rejected" ? <Chip tone="bad">Rejected</Chip> : a.edited ? <Chip tone="good">Approved, edited</Chip> : <Chip tone="good">Approved</Chip>;
@@ -58,7 +58,7 @@ export function Approvals({ manifest, day, live, token, onChanged, onOpenDay }: 
           onDecide={async (d) => {
             setSelected(current.id); // stay on the decided draft so the result is visible
             if (live && token) {
-              await sendDecision(current.id, { action: d.status === "approved" ? "approve" : "reject", body: d.body, note: d.note }, token);
+              await sendDecision(current.id, { action: d.status === "approved" ? "approve" : "reject", by: d.by, body: d.body, note: d.note }, token);
               onChanged();
             } else {
               setLocal((m) => ({ ...m, [current.id]: d }));
@@ -98,6 +98,8 @@ function Detail({ summary, live, local, onDecide }: { summary: ApprovalSummary; 
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [by, setBy] = useState(approverName);
+  const signer = live ? by.trim() : "you (this tab)";
 
   useEffect(() => {
     loadDay(summary.day).then(setFile, (e: Error) => setError(e.message));
@@ -112,11 +114,12 @@ function Detail({ summary, live, local, onDecide }: { summary: ApprovalSummary; 
   const pending = summary.status === "pending" && !local;
   const lines = draft.lines.map((k) => file.report?.lines.find((l) => l.line === k)).filter((l): l is ReportLine => !!l);
 
-  const act = async (d: LocalDecision) => {
+  const act = async (d: Omit<LocalDecision, "by">) => {
+    if (!signer) return setError("Add your name first; it is written on the decision.");
     setBusy(true);
     setError(null);
     try {
-      await onDecide(d);
+      await onDecide({ ...d, by: signer });
       setMode("view");
     } catch (e) {
       setError((e as Error).message);
@@ -192,9 +195,15 @@ function Detail({ summary, live, local, onDecide }: { summary: ApprovalSummary; 
 
       {pending ? (
         <div className="actions">
+          {live && (
+            <label className="signer">
+              <span className="label">Deciding as</span>
+              <input value={by} onChange={(e) => (setBy(e.target.value), setApproverName(e.target.value))} placeholder="Your name" aria-label="Your name" />
+            </label>
+          )}
           {mode === "view" && (
             <>
-              <button className="primary" disabled={busy} onClick={() => act({ status: "approved" })}>
+              <button className="primary" disabled={busy || !signer} onClick={() => act({ status: "approved" })}>
                 Approve and send
               </button>
               <button disabled={busy} onClick={() => (setBody(draft.body), setMode("edit"))}>

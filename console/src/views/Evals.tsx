@@ -43,6 +43,9 @@ export function Evals() {
           <p className="muted">
             {pct}% · {report.days} days · {report.source} · <span className="mono">{report.model}</span> · {money(report.cost_usd)}, {num(report.tokens)} tokens
           </p>
+          {report.model === "test-model" && (
+            <p className="double">This score is the rules-based test double, not Claude. It shows the harness catching mistakes, not how good the agent is.</p>
+          )}
         </div>
         <ul className="groups">
           {Object.entries(s.by_group).map(([g, v]) => (
