@@ -33,7 +33,7 @@ const HELP = `late-orders: the handrail worked example
   mcp [--ws NAME]                 MCP server on stdio (for Claude Desktop)
   export [--ws NAME] [--out DIR]  JSON for the static console
 
-Workspaces live in .handrail/<name>. The default is "sample".`;
+Workspaces live in .handrail/<name> in the repo (or $HANDRAIL_HOME). The default is "sample".`;
 
 const { positionals, values: flags } = parseArgs({
   allowPositionals: true,
@@ -51,10 +51,12 @@ const { positionals, values: flags } = parseArgs({
   },
 });
 
-if (existsSync(".env")) process.loadEnvFile(".env");
+if (existsSync(join(HERE, "../../.env"))) process.loadEnvFile(join(HERE, "../../.env"));
 
 const [command = "help", arg] = positionals;
-const wsDir = (name: string) => resolve(".handrail", name);
+// Paths hang off the repo, not the current directory, so Claude Desktop can start the MCP server from anywhere.
+const ROOT = resolve(HERE, "../..");
+const wsDir = (name: string) => resolve(process.env.HANDRAIL_HOME ?? join(ROOT, ".handrail"), name);
 const money = (n: number) => `$${n.toFixed(4)}`;
 
 async function main(): Promise<number> {
@@ -116,7 +118,7 @@ async function main(): Promise<number> {
       const name = flags.ws ?? "sample";
       const ws = new Workspace(wsDir(name));
       const report = await evaluate(ws, loadGolden(), sourceOf(name));
-      const out = resolve(flags.out ?? "console/public/data");
+      const out = flags.out ? resolve(flags.out) : join(ROOT, "console/public/data");
       exportForConsole(ws, out, { source: name === "sample" ? "test-model" : "recorded", label: labelOf(name), live: false }, report);
       console.log(`Wrote ${out}`);
       return 0;
@@ -221,7 +223,7 @@ function serveConsole(name: string, port: number): number {
     ledger: ws.ledger,
     port,
     token: process.env.HANDRAIL_TOKEN,
-    staticDir: resolve("console/dist"),
+    staticDir: join(ROOT, "console/dist"),
     decide: (id, input) => decide(id, input, { ledger: ws.ledger, tools: lateOrdersAgent.tools, app: ws.appForApproval(id) }),
     routes(app) {
       // The same shapes the static export writes, built live from the workspace.
