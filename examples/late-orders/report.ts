@@ -27,6 +27,8 @@ export interface MorningReport {
   }>;
   updates: Array<{ line: string; supplier: string; status: string; quote: string; message_id: string }>;
   drafts: Array<{ supplier: string; lines: string[]; subject: string }>;
+  /** Messages the agent listed but never opened. They are offered again tomorrow. */
+  not_opened: Array<{ message_id: string; label: string }>;
   lines: Array<{
     line: string;
     supplier: string;
@@ -104,7 +106,11 @@ export function buildReport(app: LateOrdersApp, summary: string, runId: string):
     .drafts(runId)
     .map((d) => ({ supplier: supplierName(d.supplier_id), lines: d.lines, subject: d.subject }));
 
-  return { day, summary, totals, needs_person, updates, drafts, lines };
+  const not_opened = [...app.listed]
+    .filter(([id]) => !app.opened.has(id))
+    .map(([message_id, label]) => ({ message_id, label }));
+
+  return { day, summary, totals, needs_person, updates, drafts, not_opened, lines };
 }
 
 export function reportMarkdown(r: MorningReport): string {
@@ -125,6 +131,11 @@ export function reportMarkdown(r: MorningReport): string {
   if (r.updates.length) {
     out.push("## New from suppliers", "");
     for (const u of r.updates) out.push(`- **${u.line}** (${u.supplier}): ${u.status}. "${u.quote}"`);
+    out.push("");
+  }
+  if (r.not_opened?.length) {
+    out.push("## Received but not opened", "");
+    for (const m of r.not_opened) out.push(`- ${m.label}`);
     out.push("");
   }
   if (r.drafts.length) {

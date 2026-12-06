@@ -37,7 +37,8 @@ export const lateOrdersAgent: Agent<LateOrdersApp> = {
   model: AGENT_MODEL,
   system: SYSTEM,
   tools,
-  maxTokens: 8000,
+  // Adaptive thinking is on for Sonnet 5.5; leave room for it on a busy turn.
+  maxTokens: 16000,
   effort: "medium",
 };
 

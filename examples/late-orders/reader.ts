@@ -93,8 +93,9 @@ function safeJson(text: string): unknown {
 // ---------------------------------------------------------------- checks shared with record_line_update
 const squash = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
+/** A citation must be a real sentence from the email, not a word like "Thanks" that happens to appear in it. */
 export function quoteFound(quote: string, body: string): boolean {
-  return quote.trim().length >= 6 && squash(body).includes(squash(quote));
+  return quote.trim().length >= 12 && /\d/.test(quote) && squash(body).includes(squash(quote));
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;

@@ -72,7 +72,8 @@ export class Workspace {
       readerModel,
       from: process.env.MAIL_FROM ?? FROM,
       timeZone: TIME_ZONE,
-      listed: new Set(),
+      listed: new Map(),
+      opened: new Set(),
       drafts: (runId) =>
         this.ledger
           .approvals({ runId })
@@ -92,10 +93,18 @@ export class Workspace {
     };
   }
 
-  /** The app a queued approval belongs to: same business day as the run that queued it, real sending clock. */
+  /** The app to decide a queued approval with: the newest business day processed, real sending clock. */
   appForApproval(approvalId: string): LateOrdersApp {
-    const approval = this.ledger.approval(approvalId);
-    return this.app(this.ledger.run(approval.run_id).label, READER_MODEL);
+    // Re-check against the newest morning this workspace has processed: the ERP's latest view of
+    // what is still late, not the view from the day the draft was queued.
+    const queued = this.ledger.run(this.ledger.approval(approvalId).run_id).label;
+    const newest =
+      this.ledger
+        .runs()
+        .map((r) => r.label)
+        .sort()
+        .at(-1) ?? queued;
+    return this.app(newest > queued ? newest : queued, READER_MODEL);
   }
 
   close(): void {
@@ -176,7 +185,8 @@ export async function runDay(ws: Workspace, day: string, opts: DayOptions): Prom
     mode: opts.mode,
     tape,
   });
-  if (result.run.status === "completed") ws.store.markProcessed(app.listed, day, result.run.id);
+  // Only messages the agent opened count as processed; one it listed but skipped comes back tomorrow.
+  if (result.run.status === "completed") ws.store.markProcessed(app.opened, day, result.run.id);
 
   let decided = 0;
   const decideOpts = { ledger: ws.ledger, tools: agent.tools, app, tape };
