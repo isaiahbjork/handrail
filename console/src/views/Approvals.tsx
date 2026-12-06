@@ -56,6 +56,7 @@ export function Approvals({ manifest, day, live, token, onChanged, onOpenDay }: 
           live={live}
           local={local[current.id]}
           onDecide={async (d) => {
+            setSelected(current.id); // stay on the decided draft so the result is visible
             if (live && token) {
               await sendDecision(current.id, { action: d.status === "approved" ? "approve" : "reject", body: d.body, note: d.note }, token);
               onChanged();
