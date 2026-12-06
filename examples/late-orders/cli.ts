@@ -14,6 +14,7 @@ import { evaluate, loadGolden } from "./eval.ts";
 import { consoleDay, consoleManifest, exportForConsole } from "./export.ts";
 import { createOrdersServer } from "./mcp.ts";
 import { reportMarkdown, type MorningReport } from "./report.ts";
+import { gist } from "./steps.ts";
 import { Store } from "./store.ts";
 import { SampleData } from "./data.ts";
 
@@ -30,6 +31,7 @@ const HELP = `late-orders: the handrail worked example
   approvals [--ws NAME]           List drafts waiting for a decision
   approve ID [--body FILE] [--note TEXT] [--ws NAME]
   reject ID --note TEXT [--ws NAME]
+  release ID [--ws NAME]          Put an approval stuck in "deciding" (the process died mid-send) back to pending
   serve [--ws NAME] [--port N]    Local console, approvals API and MCP over HTTP
   mcp [--ws NAME]                 MCP server on stdio (for Claude Desktop)
   export [--ws NAME] [--out DIR]  JSON for the static console
@@ -125,6 +127,17 @@ async function main(): Promise<number> {
       console.log(`${result.id}: ${result.status}${result.final_input ? " with edits" : ""}`);
       return 0;
     }
+    case "release": {
+      const ws = new Workspace(wsDir(flags.ws ?? "sample"));
+      const id = need(arg, "release ID");
+      const a = ws.ledger.approval(id);
+      if (a.status !== "deciding") throw new Error(`${id} is ${a.status}, not stuck in deciding.`);
+      ws.ledger.releaseApproval(id);
+      console.log(
+        `${id} is pending again. Check the outbox or the mail server before approving it a second time.`,
+      );
+      return 0;
+    }
     case "serve":
       return serveConsole(flags.ws ?? "sample", Number(flags.port ?? 4317));
     case "mcp": {
@@ -140,7 +153,7 @@ async function main(): Promise<number> {
       exportForConsole(
         ws,
         out,
-        { source: name === "sample" ? "test-model" : "recorded", label: labelOf(name), live: false },
+        { source: describeWorkspace(name).source, label: labelOf(name), live: false },
         report,
       );
       console.log(`Wrote ${out}`);
@@ -166,7 +179,8 @@ async function runAll(mode: Mode, name: string): Promise<number> {
   const days = ws.data.days().filter((d) => !flags.through || d <= flags.through);
   for (const day of days) {
     // The last morning's drafts are left for a person, so the console opens on a live inbox.
-    const tapes = mode === "record" ? RECORDINGS : join(ws.dir, "tapes");
+    // Recordings of the sample data are meant to be committed; recordings of your own data never land in the repo.
+    const tapes = mode === "record" && !process.env.HANDRAIL_DATA ? RECORDINGS : join(ws.dir, "tapes");
     const r = await runDay(ws, day, {
       mode,
       operator: day === days.at(-1) ? undefined : operator,
@@ -238,20 +252,6 @@ function show(day: string, name: string): number {
   return 0;
 }
 
-/** One line on what a step did, so `show` reads without opening the JSON. */
-function gist(s: { name: string | null; input: string | null; output: string | null }): string | null {
-  const input = s.input ? (JSON.parse(s.input) as Record<string, unknown>) : {};
-  const output = s.output ? (JSON.parse(s.output) as Record<string, unknown>) : {};
-  if ("error" in output) return String(output.error);
-  if (s.name === "record_line_update") return `${String(output.recorded)}: ${String(output.status)}`;
-  if (s.name === "flag_for_review") return `${String(input.line ?? "message")}: ${String(input.why)}`;
-  if (s.name === "draft_followup")
-    return `to ${String(input.to)}: ${String(input.subject)} (${(input.lines as string[]).join(", ")})`;
-  if (s.name === "read_reply")
-    return String((output.message as { subject?: string } | undefined)?.subject ?? "");
-  return null;
-}
-
 async function runEval(name: string): Promise<number> {
   const ws = new Workspace(wsDir(name));
   if (ws.ledger.runs().length === 0) {
@@ -300,7 +300,7 @@ function serveConsole(name: string, port: number): number {
       app.get("/data/manifest.json", (c) =>
         c.json(
           consoleManifest(ws, {
-            source: name === "sample" ? "test-model" : name === "live" ? "live" : "recorded",
+            source: describeWorkspace(name).source,
             label: labelOf(name),
             live: true,
           }),
@@ -338,18 +338,26 @@ function readOnly(name: string) {
   return { data, store, asOf: process.env.HANDRAIL_AS_OF ?? data.days().at(-1)! };
 }
 
-const sourceOf = (name: string) =>
-  name === "sample"
-    ? "sample data, test model"
-    : name === "replay"
-      ? "recorded run, replayed"
-      : `${name} workspace`;
-const labelOf = (name: string) =>
-  name === "sample"
-    ? "Sample data · test model (deterministic rules, not Claude)"
-    : name === "live"
-      ? "Live workspace"
-      : "Sample data · recorded Claude run, replayed";
+/** What a workspace holds, from the models its runs actually used, never from its name alone. */
+function describeWorkspace(name: string) {
+  const ws = new Workspace(wsDir(name));
+  const test = ws.ledger.runs().some((r) => r.model === "test-model");
+  const replayed = name === "replay";
+  const kind = test ? "test-model run" : "Claude run";
+  return {
+    source: (test ? "test-model" : name === "live" ? "live" : "recorded") as
+      "test-model" | "recorded" | "live",
+    eval: `${name === "live" ? "live workspace" : "sample data"}, ${kind}${replayed ? ", replayed" : ""}`,
+    label:
+      name === "live"
+        ? "Live workspace"
+        : test
+          ? `Sample data · test model (deterministic rules, not Claude)${replayed ? ", replayed from tapes" : ""}`
+          : `Sample data · recorded Claude run${replayed ? ", replayed" : ""}`,
+  };
+}
+const sourceOf = (name: string) => describeWorkspace(name).eval;
+const labelOf = (name: string) => describeWorkspace(name).label;
 
 function need(value: string | undefined, usage: string): string {
   if (!value) throw new Error(`Usage: ${usage}`);
