@@ -12,7 +12,8 @@ import Database from "better-sqlite3";
 
 export type RunStatus = "running" | "completed" | "stopped" | "refused" | "failed";
 export type StepKind = "model" | "tool" | "decision" | "note";
-export type ApprovalStatus = "pending" | "approved" | "rejected";
+/** "deciding" is held while an approved tool runs, so two people approving at once cannot both send. */
+export type ApprovalStatus = "pending" | "deciding" | "approved" | "rejected";
 
 export interface Run {
   id: string;
@@ -128,7 +129,7 @@ create table if not exists approvals (
   input text not null,
   preview text,
   reason text,
-  status text not null check (status in ('pending', 'approved', 'rejected')),
+  status text not null check (status in ('pending', 'deciding', 'approved', 'rejected')),
   final_input text,
   decided_by text,
   decided_at text,
@@ -237,17 +238,28 @@ export class Ledger {
     return approvalId;
   }
 
+  /** Atomically moves a pending approval to "deciding". False if someone else got there first. */
+  claimApproval(approvalId: string): boolean {
+    return this.db.prepare(`update approvals set status = 'deciding' where id = ? and status = 'pending'`).run(approvalId).changes === 1;
+  }
+
+  /** Puts a claimed approval back to pending, when its check or its tool failed. */
+  releaseApproval(approvalId: string): void {
+    this.db.prepare(`update approvals set status = 'pending' where id = ? and status = 'deciding'`).run(approvalId);
+  }
+
+  /** Records the decision on a claimed approval. */
   decideApproval(
     approvalId: string,
-    d: { status: Exclude<ApprovalStatus, "pending">; finalInput?: unknown; by: string; note?: string; result?: unknown },
+    d: { status: "approved" | "rejected"; finalInput?: unknown; by: string; note?: string; result?: unknown },
   ): void {
     const changed = this.db
       .prepare(
         `update approvals set status = ?, final_input = ?, decided_by = ?, decided_at = ?, note = ?, result = ?
-         where id = ? and status = 'pending'`,
+         where id = ? and status = 'deciding'`,
       )
       .run(d.status, json(d.finalInput), d.by, this.stamp(), d.note ?? null, json(d.result), approvalId).changes;
-    if (changed !== 1) throw new Error(`Approval ${approvalId} is not pending (already decided, or no such approval).`);
+    if (changed !== 1) throw new Error(`Approval ${approvalId} was not claimed for a decision.`);
   }
 
   run(runId: string): Run {

@@ -6,7 +6,8 @@ import type { ModelRequest } from "./tape.ts";
  * - auto: runs as soon as the model calls it.
  * - needs_approval: the call is validated and queued; it runs only when a person approves it.
  * - blocked: the call is refused and logged with its full input. The tool stays visible to the
- *   model, so switching a policy never changes the prompt or breaks the prompt cache.
+ *   model, so moving a tool between auto and blocked does not change the prompt or the prompt
+ *   cache. (needs_approval adds one sentence to the tool's description.)
  */
 export type Policy = "auto" | "needs_approval" | "blocked";
 
@@ -31,6 +32,8 @@ export interface Tool<App = unknown, Input = any> {
   check?(input: Input, ctx: ToolContext<App>): Promise<void> | void;
   /** What the approver sees for a queued call (an email, a refund). Defaults to the input. */
   preview?(input: Input): unknown;
+  /** Input fields a person may change when approving, e.g. ["subject", "body"]. Everything else stays as proposed. */
+  editable?: string[];
 }
 
 /** Thrown by a tool for a problem the model can fix (unknown id, failed check). Anything else fails the run. */
