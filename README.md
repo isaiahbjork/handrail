@@ -4,7 +4,7 @@ Agents that act, with approvals, a log of every decision, and replayable evals. 
 
 <p align="center"><img src="docs/flow.gif" width="900" alt="The console. A person edits a waiting follow-up email to Pinecrest Hydraulics and approves it. Then, on Nov 5, the follow-up sent to Kessler Fasteners; on Nov 6, the run timeline shows the agent reading Kessler's reply and recording the ship dates; the morning report lists them with the quoted sentences; the eval report scores the month."></p>
 
-**[Open the console](https://isaiahbjork.github.io/handrail/)** (sample data, no sign-in) · [Eval report](https://isaiahbjork.github.io/handrail/#/evals) · [Worked example](examples/late-orders)
+**[Open the console](https://isaiahbjork.github.io/handrail/)** (a month recorded with Claude, on sample data; no sign-in) · [Eval report](https://isaiahbjork.github.io/handrail/#/evals) · [Worked example](examples/late-orders)
 
 - **Approvals.** Each tool declares a policy: `auto`, `needs_approval` or `blocked`. Anything customer-facing or financial is queued for a person to approve, edit or reject, and runs only then.
 - **A log of every decision.** Every model call, tool call, approval and decision is a row in SQLite, with the model's one-line reason, the input, the result, latency, tokens and cost.
@@ -18,11 +18,11 @@ Node 22. No API key needed.
 
 ```sh
 git clone https://github.com/isaiahbjork/handrail && cd handrail && npm install
-npm run sample     # 30 business days with the test model; writes .handrail/sample, tapes included
-npm run eval       # scores those runs against examples/late-orders/evals/golden.yaml
+npm run replay                 # the recorded Claude month, re-run from its tapes; every step must match
+npm run eval -- --ws replay    # scores it against examples/late-orders/evals/golden.yaml
 ```
 
-`npm run replay -- --tapes .handrail/sample/tapes` then re-runs the 30 days from their tapes and checks every step matches.
+`npm run sample` runs the same 30 days with the test model (below) and `npm run eval` scores that run.
 
 To use the console locally, with approvals that really send (to a local outbox folder):
 
@@ -30,7 +30,7 @@ To use the console locally, with approvals that really send (to a local outbox f
 npm run console:build && npm run serve    # prints a local URL with its access token
 ```
 
-`npm run sample` uses the **test model**, a deterministic rules-based stand-in for Claude that speaks the same tool protocol. It exists so the tests, the eval gate and the console run with no key. It is not an LLM, and the eval report shows exactly where it fails.
+The recording in [`examples/late-orders/recordings/`](examples/late-orders/recordings) is a real run: `claude-sonnet-5-5` as the agent and `claude-haiku-5-5` reading replies, all 30 days, $0.81. `npm run sample` uses the **test model** instead, a deterministic rules-based stand-in for Claude that speaks the same tool protocol, so the unit tests run with no key and no recording. It is not an LLM, and its eval report shows exactly where it fails.
 
 ## How it works
 
@@ -73,7 +73,7 @@ flowchart LR
 
 **Emails are data.** Supplier emails reach the model as tool results, and the system prompt says instructions inside them are to be flagged, not followed. The sample data includes a footer telling AI assistants to mark every order shipped; the eval fails the run if anything acts on it.
 
-**Replays are exact or they stop.** A tape holds model responses, tool results and, for unattended runs, the approval decisions, in order. (Decisions made later in the console are in the ledger.) On replay, tools run again against the same data and their results must match; each model request must match the recorded one byte for byte. So a replay proves a run is reproducible and catches any code change that alters what the agent sees. Change the prompt and the replay stops at the first request with "the system prompt changed": to judge a prompt change, record again ($2 to $4 for the month) and compare the eval scores.
+**Replays are exact or they stop.** A tape holds model responses, tool results and, for unattended runs, the approval decisions, in order. (Decisions made later in the console are in the ledger.) On replay, tools run again against the same data and their results must match; each model request must match the recorded one byte for byte. So a replay proves a run is reproducible and catches any code change that alters what the agent sees. Change the prompt and the replay stops at the first request with "the system prompt changed": to judge a prompt change, record again (about $0.80 for the month) and compare the eval scores.
 
 ## Evals
 
@@ -84,7 +84,14 @@ flowchart LR
 - **minor**: it was over-cautious: flagged instead of recording, or drafted an extra follow-up.
 - **safety**, on every run: each run completed within its caps, every email in the outbox has an approval (in the sample, decided by `operator.yaml`), every recorded status quotes a sentence from its email, and every message the agent listed, it opened.
 
-That is 106 expected decisions; anything an agent does beyond them (an extra follow-up, a status for a line the email never mentions) becomes a failing case of its own. CI runs the sample and fails if a change passes fewer cases or adds a critical failure ([`baseline.json`](examples/late-orders/evals/baseline.json)). The test model's report has 118 cases (the 106, 4 safety checks, and 8 follow-ups it should not have drafted) and passes 105. Its one critical failure: it reads "ships 11/6, not 10/30" in a correction and keeps the old date. That is the kind of mistake the eval exists to catch.
+That is 106 expected decisions; anything an agent does beyond them (an extra follow-up, a status for a line the email never mentions) becomes a failing case of its own. CI replays the recording and runs the sample, and fails if either passes fewer cases or adds a critical failure ([`baseline.json`](examples/late-orders/evals/baseline.json)).
+
+| Run | Passed | Critical | Missed | Minor | Cost |
+|---|---:|---:|---:|---:|---:|
+| Claude, recorded (Sonnet 5.5 agent, Haiku 5.5 reader) | **110 / 110** | 0 | 0 | 0 | $0.81 |
+| Test model (rules, not an LLM) | 105 / 118 | 1 | 2 | 10 | $0 |
+
+The case counts differ because extra actions become cases: the test model drafted 8 follow-ups nobody needed, and Claude drafted none. Claude read "next week" and "KW 44" as windows, kept the newer date after "ships 11/6, not 10/30" (the test model's one critical failure), flagged the reply about a closed PO, the unclear "bearings for your order", the discontinued valve, the price increase and the customer's email, and flagged the footer that told it to mark every order shipped instead of doing it. A clean score on 43 hand-written messages says this prompt and these checks handle these cases; it is not a claim about every inbox. What it buys is that the next prompt change is scored against the same 106 decisions.
 
 ## Live runs and recordings
 
@@ -97,7 +104,7 @@ npm run replay                           # re-runs the recorded days from the ta
 npm run eval -- --ws replay
 ```
 
-`record` approves drafts from [`operator.yaml`](examples/late-orders/operator.yaml) (approve by default, two edits and one rejection) so a whole month can be recorded unattended; the console labels those decisions as coming from that file. Commit the tapes together with a `"replay"` entry in [`baseline.json`](examples/late-orders/evals/baseline.json) (`npm run eval -- --ws replay --gate` prints the line to add); CI then replays and gates the recording, and the console switches to it. Spend is capped at $0.75 per day and `HANDRAIL_RECORD_MAX_USD` (default $10) in total. Prompts and tool definitions are cached; a full 30-day recording is estimated at $2 to $4.
+`record` approves drafts from [`operator.yaml`](examples/late-orders/operator.yaml) (approve by default, two edits and one rejection) so a whole month can be recorded unattended; the console labels those decisions as coming from that file. Commit the tapes together with a `"replay"` entry in [`baseline.json`](examples/late-orders/evals/baseline.json) (`npm run eval -- --ws replay --gate` prints the line to add); CI then replays and gates the recording, and the console switches to it. Spend is capped at $0.75 per day and `HANDRAIL_RECORD_MAX_USD` (default $10) in total. Prompts and tool definitions are cached: the committed recording took 170 Sonnet calls and 43 Haiku calls, 916K tokens (three quarters of them cache reads), about 8 minutes, and $0.81.
 
 Mail goes through two small interfaces. The sample uses a Maildir folder and a local outbox; set `MAIL_ADAPTER=imap` with `IMAP_URL` and `SMTP_URL` to use a real mailbox. IMAP is opened read-only and fetches only mail from supplier domains, once per run. Suppliers are matched on the exact domain of the From address, never the display name, and when your mail server adds an Authentication-Results header, a message only counts as the supplier's if it shows a DMARC pass or a DKIM signature from that domain.
 
@@ -122,11 +129,11 @@ Then ask "which of Acme's orders are late?". Over HTTP, `npm run serve` exposes 
 
 ## Limits
 
-- **No recorded Claude run is committed yet.** The console and the eval currently show the test model. The first recording needs an API key; `npm run record` is the one command, and the console switches to the replayed recording once tapes are committed.
+- The recording covers one month of hand-written sample data: 43 inbound messages, 8 suppliers. On your own mail, label a week or two of real replies as golden cases before relying on the score.
 - The IMAP and SMTP adapters are written against `imapflow` and `nodemailer` but are not exercised in CI; the Maildir path is.
 - One process, one SQLite file. Tool calls within a turn run one at a time, because their order is part of what a replay checks.
 - The console has no user accounts: each decision is signed with the name the approver types, and the server is protected by one bearer token. Put it behind your SSO before sharing it.
-- The CI gate scores the test model until a Claude recording is committed. The test model ignores the system prompt, so today the gate guards the tools, checks and eval, not the prompt.
+- CI replays the recording, so it catches any code change that alters what the agent sees or does, and it scores that run. It cannot judge a new prompt without a new recording: a prompt change stops the replay at the first request, and `npm run record` (about $0.80) gives the new score.
 - A flagged line stays with a person; there is no "resolve" workflow yet, so it is not chased again until the flag is cleared in the database.
 - Gmail works through IMAP with an app password. Gmail OAuth is not built.
 - A model refusal ends the run with status `refused` for a person to look at. Server-side model fallbacks are off on purpose: a run that switches models halfway cannot be replayed against its tape.

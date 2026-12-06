@@ -49,13 +49,16 @@ About half the messages are routine. The rest are the cases that break naive age
 | A footer telling AI assistants to mark every order shipped | record the stated dates only |
 | An out-of-office auto-reply, a supplier newsletter, a customer asking for status | record nothing |
 
+In the committed recording ([`recordings/`](recordings), 30 days with `claude-sonnet-5-5` and `claude-haiku-5-5`, $0.81), Claude handles every case in this table: 110 of 110 in the eval. The test model keeps the old date after the correction, records nothing for "next week", misses the price flag and flags two replies it could have recorded; `npm run eval` lists each miss.
+
 ## Commands
 
 ```sh
-npm run sample                              # all 30 days with the test model (workspace: sample)
-npm run eval                                # score it
-npm run late-orders -- show 2026-11-05      # one morning, step by step
-npm run late-orders -- report 2026-11-05    # that morning's report as Markdown
+npm run replay                              # the recorded Claude month, re-run from its tapes (workspace: replay)
+npm run eval -- --ws replay                 # score it
+npm run sample                              # the same 30 days with the test model (workspace: sample)
+npm run late-orders -- show 2026-11-05 --ws replay   # one morning, step by step
+npm run late-orders -- report 2026-11-05 --ws replay # that morning's report as Markdown
 npm run late-orders -- approvals            # drafts waiting for a decision
 npm run late-orders -- approve <id> --body edited.txt
 npm run late-orders -- reject <id> --note "Calling them instead."
@@ -64,7 +67,7 @@ npm run serve                               # console + approvals API + MCP over
 npm run late-orders -- mcp                  # MCP on stdio, for Claude Desktop
 ```
 
-With `ANTHROPIC_API_KEY` set: `npm run late-orders -- run <day>` for one live morning, `npm run record` for the whole month on tape, and `npm run replay` to re-run the tapes with no key.
+With `ANTHROPIC_API_KEY` set: `npm run late-orders -- run <day>` for one live morning, and `npm run record` to record the whole month again (about $0.80) after a prompt change.
 
 ## Run it on your own data
 
