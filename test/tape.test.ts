@@ -102,17 +102,15 @@ async function replayRun(path: string, opts: { stock?: Record<string, number>; s
 // Approval ids are random per database; everything else must match exactly.
 const anyId = (s: string | null) => s?.replace(/apr_[0-9a-f]+/g, "apr_*") ?? null;
 const shape = (ledger: Ledger, runId: string) =>
-  ledger
-    .steps(runId)
-    .map(({ kind, name, status, reason, input, output, cost_usd }) => ({
-      kind,
-      name,
-      status,
-      reason,
-      input: anyId(input),
-      output: anyId(output),
-      cost_usd,
-    }));
+  ledger.steps(runId).map(({ kind, name, status, reason, input, output, cost_usd }) => ({
+    kind,
+    name,
+    status,
+    reason,
+    input: anyId(input),
+    output: anyId(output),
+    cost_usd,
+  }));
 
 describe("tapes", () => {
   it("records a run with its decisions and replays it exactly, with no model", async () => {

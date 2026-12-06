@@ -15,14 +15,12 @@ import { Store } from "../examples/late-orders/store.ts";
 const fresh = (name: string) =>
   new Workspace(join(mkdtempSync(join(tmpdir(), `handrail-${name}-`)), "ws"), { fresh: true });
 const drafts = (ws: Workspace) =>
-  ws.ledger
-    .approvals()
-    .map((a) => ({
-      id: a.id,
-      status: a.status,
-      day: ws.ledger.run(a.run_id).label,
-      ...(JSON.parse(a.input) as { supplier_id: string; lines: string[]; to: string }),
-    }));
+  ws.ledger.approvals().map((a) => ({
+    id: a.id,
+    status: a.status,
+    day: ws.ledger.run(a.run_id).label,
+    ...(JSON.parse(a.input) as { supplier_id: string; lines: string[]; to: string }),
+  }));
 const opts = (ws: Workspace, id: string) => ({
   ledger: ws.ledger,
   tools: lateOrdersAgent.tools,
