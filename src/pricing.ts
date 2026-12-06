@@ -9,8 +9,8 @@ export interface Price {
 }
 
 /**
- * Anthropic first-party list prices (checked 2026-12). Haiku 5.5 doubles in price
- * above 100K prompt tokens; this agent stays far below that, so only the base tier is listed.
+ * Anthropic first-party list prices (checked 2026-12). Haiku 5.5 costs five times as much above
+ * 100K prompt tokens; this agent stays far below that, so only the base tier is listed.
  */
 export const PRICES: Readonly<Record<string, Price>> = {
   "claude-sonnet-5-5": { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },

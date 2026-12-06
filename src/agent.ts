@@ -50,6 +50,9 @@ export async function runAgent<App>(agent: Agent<App>, prompt: string, opts: Run
   const approvals: string[] = [];
 
   async function callModel(req: ModelRequest, name: string, parentSeq: number | null): Promise<Anthropic.Message> {
+    // A tool's own model calls count against the same caps, checked before each call.
+    const over = parentSeq !== null ? budget.exceeded() : null;
+    if (over) throw new ToolError(`Not calling ${req.model}: the run's ${over}.`);
     const { response, latencyMs } = await tape.model(req, () => opts.model.create(req));
     const u = response.usage;
     const usd = costOf(req.model, u);
