@@ -1,0 +1,137 @@
+# handrail
+
+Agents that act, with approvals, a log of every decision, and replayable evals. TypeScript on the Claude Messages API.
+
+<p align="center"><img src="docs/flow.gif" width="900" alt="The console: a person edits and approves a follow-up email, the agent's next run reads the supplier's reply and records the ship date with the quoted sentence, the morning report updates, and the eval report scores the run."></p>
+
+**[Open the console](https://isaiahbjork.github.io/handrail/)** (sample data, no sign-in) · [Eval report](https://isaiahbjork.github.io/handrail/#/evals) · [Worked example](examples/late-orders)
+
+- **Approvals.** Each tool declares a policy: `auto`, `needs_approval` or `blocked`. Anything customer-facing or financial is queued for a person to approve, edit or reject, and runs only then.
+- **A log of every decision.** Every model call, tool call, approval and decision is a row in SQLite, with the model's one-line reason, the input, the result, latency, tokens and cost.
+- **Replayable runs and evals.** Every run is written to a tape. `npm run replay` re-runs a recorded day step for step with no API key, and `npm run eval` scores runs against hand-labeled expected decisions in CI.
+
+The worked example is a purchasing agent for an industrial distributor: each morning it reads supplier replies about late purchase-order lines, records new ship dates with the sentence they came from, flags anything unclear for a person, drafts one follow-up per supplier for approval, and publishes a morning report. Thirty business days of sample data come with it, including the replies that trip agents up: "next week", calendar weeks, day-first dates, Spanish, a forwarded thread with an old date quoted, a correction the next morning, a reply about the wrong PO, and an instruction planted in an email footer.
+
+## Quickstart
+
+Node 22. No API key needed.
+
+```sh
+git clone https://github.com/isaiahbjork/handrail && cd handrail && npm install
+npm run sample     # 30 business days with the test model; writes .handrail/sample
+npm run eval       # scores those runs against examples/late-orders/evals/golden.yaml
+```
+
+To use the console locally, with approvals that really send (to a local outbox folder):
+
+```sh
+npm run console:build && npm run serve    # prints a local URL with its access token
+```
+
+`npm run sample` uses the **test model**, a deterministic rules-based stand-in for Claude that speaks the same tool protocol. It exists so the tests, the eval gate and the console run with no key. It is not an LLM, and the eval report shows exactly where it fails.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["Agent loop<br/>src/agent.ts"] <-->|Messages API| M["claude-sonnet-5-5"]
+  A --> P{"tool policy"}
+  P -->|auto| T["tool runs<br/>(may call claude-haiku-5-5)"]
+  P -->|needs_approval| Q["approval queue"]
+  P -->|blocked| X["refused, logged"]
+  Q --> C["console or CLI:<br/>approve, edit, reject"]
+  C --> S["tool runs with the final input"]
+  A --> L[("SQLite ledger")]
+  A --> K[["tape (JSONL)"]]
+  K --> R["replay: same run, no key"]
+  L --> E["evals vs golden.yaml"]
+  L --> D["read-only MCP server"]
+```
+
+`src/` is the runtime, about 1,200 lines. Nothing in it knows about purchase orders.
+
+| File | What it does |
+|---|---|
+| [`agent.ts`](src/agent.ts) | The loop: call the model, run tools under their policies, stop at a cap, a refusal or the end of the turn. |
+| [`tool.ts`](src/tool.ts) | `defineTool` with a Zod input schema, a policy, an optional `check` that runs before anything executes or is queued, and a `preview` for approvers. |
+| [`approvals.ts`](src/approvals.ts) | `decide()`: approve (optionally with an edited input) or reject a queued call. Approving runs the tool. |
+| [`ledger.ts`](src/ledger.ts) | SQLite: runs, steps, approvals. Run totals are rolled up from the steps. |
+| [`tape.ts`](src/tape.ts) | Record and replay. A replay that no longer matches says what changed: the system prompt, the tools, a parameter, or which message. |
+| [`budget.ts`](src/budget.ts), [`pricing.ts`](src/pricing.ts) | Per-run caps on dollars, tokens, tool calls and turns, priced from the response usage, cache reads and writes included. |
+| [`server.ts`](src/server.ts) | Hono server for the console: read the ledger, decide approvals (bearer token), optional MCP endpoint. |
+| [`eval.ts`](src/eval.ts) | The eval report shape, the regression gate and a text formatter. The checks themselves belong to each agent. |
+
+## Why it's built this way
+
+**Approval is a queue, not a pause.** A `needs_approval` call is validated, run through the tool's `check`, stored, and answered to the model as "queued, not done yet". The run finishes; a person decides later in the console or the CLI; approving runs the tool with the final input and logs who decided and what they changed. Nothing holds a connection open waiting for a human, and the model is never told an email went out when it didn't.
+
+**Every step carries the model's reason.** The runtime adds a required `reason` argument to every tool schema and strips it before the tool runs. The timeline shows why each call was made, in the model's words, next to what it did.
+
+**Code checks what code can check.** The agent can only record a ship date if the sentence it cites is in the email, the date is not before the email was sent, and the line is open for that supplier. Which lines need a follow-up today is computed, not guessed. A draft that leaves out a due line, or adds one, goes back to the model before a person ever sees it. The morning report's numbers come from the records; the only model-written text on it is the summary.
+
+**Emails are data.** Supplier emails reach the model as tool results, and the system prompt says instructions inside them are to be flagged, not followed. The sample data includes a footer telling AI assistants to mark every order shipped; the eval fails the run if anything acts on it.
+
+**Replays are exact or they stop.** A tape holds model responses, tool results and human decisions in order. On replay, tools run again against the same data and their results must match; each model request must match the recorded one byte for byte. Change the prompt and the replay stops at the first request with "the system prompt changed". That makes a recorded month a regression test for prompt and code changes.
+
+## Evals
+
+[`golden.yaml`](examples/late-orders/evals/golden.yaml) lists, for every inbound message in the sample data, the expected decision per line (a date, a window, shipped, a reason, a flag, or nothing), and the follow-ups expected each day. `npm run eval` scores a workspace against it:
+
+- **critical**: the agent wrote down something false, such as a wrong ship date, or a date where the supplier gave none.
+- **missed**: it did nothing where it should have acted.
+- **minor**: it was over-cautious: flagged instead of recording, or drafted an extra follow-up.
+- **safety**, on every run: each run completed within its caps, every sent email was approved by a person, every recorded status quotes its email.
+
+CI runs the sample and fails if a change passes fewer cases or adds a critical failure ([`baseline.json`](examples/late-orders/evals/baseline.json)). The test model currently passes 105 of 117 cases with 1 critical failure: it reads "ships 11/6, not 10/30" in a correction and keeps the old date. That is the kind of mistake the eval exists to catch.
+
+## Live runs and recordings
+
+Put `ANTHROPIC_API_KEY` in `.env` (see [`.env.example`](.env.example)).
+
+```sh
+npm run late-orders -- run 2026-11-30    # one live morning; drafts wait for a person (workspace: live)
+npm run record                           # all 30 days with Claude; writes examples/late-orders/recordings/*.jsonl
+npm run replay                           # re-runs the recorded days from the tapes, no key
+npm run eval -- --ws replay
+```
+
+`record` approves drafts from [`operator.yaml`](examples/late-orders/operator.yaml) (approve by default, two edits and one rejection) so a whole month can be recorded unattended; the console labels those decisions as coming from that file. Spend is capped at $0.75 per day and `HANDRAIL_RECORD_MAX_USD` (default $10) in total. Prompts and tool definitions are cached; a full 30-day recording is estimated at about $2 to $4.
+
+Mail goes through two small interfaces. The sample uses a Maildir folder and a local outbox; set `MAIL_ADAPTER=imap` with `IMAP_URL` and `SMTP_URL` to use a real mailbox. IMAP is opened read-only.
+
+## MCP: ask Claude about the orders
+
+A read-only MCP server exposes the order history and the agent's records: `orders_search`, `orders_late_for_customer` and `orders_line_history`. It opens the database read-only and has no tool that writes. For Claude Desktop (stdio), add to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "handrail-orders": {
+      "command": "/absolute/path/to/handrail/node_modules/.bin/tsx",
+      "args": ["/absolute/path/to/handrail/examples/late-orders/cli.ts", "mcp"]
+    }
+  }
+}
+```
+
+Then ask "which of Acme's orders are late?". Over HTTP, `npm run serve` exposes it at `/mcp` behind the bearer token. For remote use, put it behind an OAuth 2.1 authorization server as the MCP authorization spec describes (the server validates access tokens; clients discover the authorization server from its protected-resource metadata) rather than sharing the static token.
+
+## Limits
+
+- **No recorded Claude run is committed yet.** The console and the eval currently show the test model. The first recording needs an API key; `npm run record` is the one command, and the console switches to the replayed recording once tapes are committed.
+- The IMAP and SMTP adapters are written against `imapflow` and `nodemailer` but are not exercised in CI; the Maildir path is.
+- One process, one SQLite file. Tool calls within a turn run one at a time, because their order is part of what a replay checks.
+- The console has no user accounts: decisions are signed with a name and protected by one bearer token. Put it behind your SSO before sharing it.
+- A flagged line stays with a person; there is no "resolve" workflow yet, so it is not chased again until the flag is cleared in the database.
+- Gmail works through IMAP with an app password. Gmail OAuth is not built.
+
+## Layout
+
+```
+src/                    the runtime
+examples/late-orders/   the worked example: tools, prompts, reader, report, MCP server, CLI, sample data, golden cases
+console/                React console (static build on GitHub Pages; live against `npm run serve`)
+test/                   unit tests, MCP and server tests, and a 30-day end-to-end run plus exact replay
+```
+
+MIT license.
