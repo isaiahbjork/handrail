@@ -147,4 +147,4 @@ console/                React console (static build on GitHub Pages; live agains
 test/                   unit tests, MCP and server tests, and a 30-day end-to-end run plus exact replay
 ```
 
-MIT license. Built by [Isaiah Bjorklund](https://isaiahbjork.com).
+The code is MIT licensed. The Bjork Grotesk font files in `console/public/fonts/` are under their own license: [LICENSE-BJORK-GROTESK.md](console/public/fonts/LICENSE-BJORK-GROTESK.md). Built by [Isaiah Bjorklund](https://isaiahbjork.com).
