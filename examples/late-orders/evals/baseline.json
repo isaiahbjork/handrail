@@ -1,3 +1,4 @@
 {
-  "sample": { "passed": 105, "critical": 1 }
+  "sample": { "passed": 105, "critical": 1 },
+  "replay": { "passed": 110, "critical": 0 }
 }
