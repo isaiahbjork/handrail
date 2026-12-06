@@ -3,7 +3,7 @@ import { approverName, loadDay, sendDecision, setApproverName } from "../data.ts
 import type { Approval, ApprovalSummary, DayFile, Manifest, ReportLine } from "../types.ts";
 import { Chip, Empty, longDay, shortDay } from "../ui.tsx";
 
-type LocalDecision = { status: "approved" | "rejected"; by: string; body?: string; note?: string };
+export type LocalDecision = { status: "approved" | "rejected"; by: string; body?: string; note?: string };
 
 const statusOf = (a: Pick<ApprovalSummary, "status" | "edited">) =>
   a.status === "deciding" ? (
@@ -25,6 +25,8 @@ export function Approvals({
   token,
   onChanged,
   onOpenDay,
+  local,
+  onLocal,
 }: {
   manifest: Manifest;
   day: string;
@@ -32,8 +34,10 @@ export function Approvals({
   token: string | null;
   onChanged(): void;
   onOpenDay(day: string): void;
+  /** Decisions made in this tab on the static copy. App keeps them, so they survive switching views. */
+  local: Record<string, LocalDecision>;
+  onLocal(id: string, decision: LocalDecision): void;
 }) {
-  const [local, setLocal] = useState<Record<string, LocalDecision>>({});
   const items = useMemo(
     () =>
       manifest.approvals.map((a) => {
@@ -94,7 +98,7 @@ export function Approvals({
               );
               onChanged();
             } else {
-              setLocal((m) => ({ ...m, [current.id]: d }));
+              onLocal(current.id, d);
             }
           }}
         />

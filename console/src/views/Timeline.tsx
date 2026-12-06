@@ -56,6 +56,10 @@ export function Timeline({ day }: { day: string }) {
   if (!file) return <div aria-busy="true" />;
   const { run, steps } = file;
   const wall = run.ended_at ? Math.max(0, Date.parse(run.ended_at) - Date.parse(run.started_at)) : null;
+  // A replay takes milliseconds; the time the model took is the recorded latency of its calls.
+  const replay = run.mode === "replay";
+  const modelMs = steps.reduce((sum, s) => sum + (s.kind === "model" ? (s.latency_ms ?? 0) : 0), 0);
+  const ms = (v: number | null) => (v === null ? "-" : v < 1000 ? `${v} ms` : `${(v / 1000).toFixed(1)} s`);
   // The test model uses no tokens; showing "0 tok $0" on every row would be noise.
   const metered = run.model !== "test-model";
   const toggle = (seq: number) =>
@@ -84,10 +88,11 @@ export function Timeline({ day }: { day: string }) {
             sub={run.cache_read_tokens ? `${num(run.cache_read_tokens)} from cache` : undefined}
           />
           <Stat label="Cost" value={money(run.cost_usd)} sub="cap $0.75" />
-          <Stat
-            label="Wall time"
-            value={wall === null ? "-" : wall < 1000 ? `${wall} ms` : `${(wall / 1000).toFixed(1)} s`}
-          />
+          {replay ? (
+            <Stat label="Model time" value={ms(modelMs)} sub={`recorded; replayed in ${ms(wall)}`} />
+          ) : (
+            <Stat label="Wall time" value={ms(wall)} />
+          )}
         </div>
       </header>
 

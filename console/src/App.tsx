@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { invalidate, loadManifest, serverToken } from "./data.ts";
 import type { Manifest } from "./types.ts";
-import { Approvals } from "./views/Approvals.tsx";
+import { Approvals, type LocalDecision } from "./views/Approvals.tsx";
 import { Evals } from "./views/Evals.tsx";
 import { Report } from "./views/Report.tsx";
 import { Timeline } from "./views/Timeline.tsx";
@@ -49,9 +49,10 @@ export function App() {
     },
     [day],
   );
+  const [local, setLocal] = useState<Record<string, LocalDecision>>({});
   const waiting = useMemo(
-    () => manifest?.approvals.filter((a) => a.status === "pending").length ?? 0,
-    [manifest],
+    () => manifest?.approvals.filter((a) => a.status === "pending" && !local[a.id]).length ?? 0,
+    [manifest, local],
   );
 
   if (error) return <main className="fatal">Could not load the console data: {error}</main>;
@@ -105,6 +106,8 @@ export function App() {
             token={token}
             onChanged={() => (invalidate(), setVersion((v) => v + 1))}
             onOpenDay={(d) => go("approvals", d)}
+            local={local}
+            onLocal={(id, d) => setLocal((m) => ({ ...m, [id]: d }))}
           />
         )}
         {route.tab === "timeline" && <Timeline day={day} key={`t${day}${version}`} />}
