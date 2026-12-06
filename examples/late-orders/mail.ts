@@ -26,6 +26,8 @@ export interface OutgoingMail {
   to: string;
   subject: string;
   text: string;
+  /** When it is sent. Part of the message id, so the same text sent twice gets two ids. */
+  date: Date;
 }
 
 export interface Transport {
@@ -85,7 +87,17 @@ export class OutboxTransport implements Transport {
     const domain = mail.from.match(/@([^>\s]+)/)?.[1] ?? "localhost";
     const messageId = `<${digest}@${domain}>`;
     mkdirSync(this.dir, { recursive: true });
-    const eml = [`Message-ID: ${messageId}`, `From: ${mail.from}`, `To: ${mail.to}`, `Subject: ${mail.subject}`, "Content-Type: text/plain; charset=utf-8", "", mail.text, ""];
+    const eml = [
+      `Message-ID: ${messageId}`,
+      `Date: ${mail.date.toUTCString()}`,
+      `From: ${mail.from}`,
+      `To: ${mail.to}`,
+      `Subject: ${mail.subject}`,
+      "Content-Type: text/plain; charset=utf-8",
+      "",
+      mail.text,
+      "",
+    ];
     writeFileSync(join(this.dir, `${digest}.eml`), eml.join("\n"));
     return { messageId };
   }

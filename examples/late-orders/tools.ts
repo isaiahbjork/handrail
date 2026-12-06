@@ -243,7 +243,9 @@ export const draftFollowup = defineTool<LateOrdersApp, z.infer<typeof Draft>>({
   },
   preview: (d) => ({ to: d.to, subject: d.subject, body: d.body, lines: d.lines }),
   async run(d, { app }: Ctx) {
-    const sent = await app.outbox.send({ from: app.from, to: d.to, subject: d.subject, text: d.body });
+    // Sent at the start of the business day it was approved on, so replays produce the same message id.
+    const date = zonedInstant(app.day, "09:00", app.timeZone);
+    const sent = await app.outbox.send({ from: app.from, to: d.to, subject: d.subject, text: d.body, date });
     app.store.addChases(
       d.lines.map((k) => {
         const [po, line] = k.split("/") as [string, string];
