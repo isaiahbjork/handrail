@@ -31,7 +31,7 @@ export interface Fingerprint {
 }
 
 export type TapeEntry =
-  | { type: "header"; version: 1; label: string; recorded_at: string }
+  | { type: "header"; version: 1; label: string; recorded_at: string; meta?: Record<string, unknown> }
   | { type: "model"; fingerprint: Fingerprint; latency_ms: number; response: Anthropic.Message }
   | { type: "tool"; name: string; input: string; result: unknown }
   | { type: "decision"; decision: Decision };
@@ -40,6 +40,8 @@ export type ModelRequest = Anthropic.MessageCreateParamsNonStreaming;
 
 export interface Tape {
   readonly mode: "record" | "replay" | "off";
+  /** What the recording was made with (model ids, say), from the tape's header. */
+  readonly meta?: Record<string, unknown>;
   model(req: ModelRequest, call: () => Promise<Anthropic.Message>): Promise<{ response: Anthropic.Message; latencyMs: number }>;
   tool(name: string, input: unknown, run: () => Promise<unknown>): Promise<unknown>;
   /** Records a decision, or in replay returns the next recorded one (null when there are none left). */
@@ -102,10 +104,11 @@ export function readTape(path: string): TapeEntry[] {
     .map((line) => JSON.parse(line) as TapeEntry);
 }
 
-export function recordTape(path: string, label: string, now: () => Date = () => new Date()): Tape {
-  const entries: TapeEntry[] = [{ type: "header", version: 1, label, recorded_at: now().toISOString() }];
+export function recordTape(path: string, label: string, meta?: Record<string, unknown>, now: () => Date = () => new Date()): Tape {
+  const entries: TapeEntry[] = [{ type: "header", version: 1, label, recorded_at: now().toISOString(), ...(meta ? { meta } : {}) }];
   return {
     mode: "record",
+    meta,
     async model(req, call) {
       const started = performance.now();
       const response = await call();
@@ -134,7 +137,8 @@ export function recordTape(path: string, label: string, now: () => Date = () => 
 
 export function replayTape(path: string): Tape {
   const entries = readTape(path);
-  let cursor = entries[0]?.type === "header" ? 1 : 0;
+  const header = entries[0]?.type === "header" ? entries[0] : undefined;
+  let cursor = header ? 1 : 0;
 
   function next<T extends TapeEntry["type"]>(type: T, what: string): Extract<TapeEntry, { type: T }> {
     const entry = entries[cursor];
@@ -146,6 +150,7 @@ export function replayTape(path: string): Tape {
 
   return {
     mode: "replay",
+    meta: header?.meta,
     async model(req) {
       const index = cursor;
       const entry = next("model", `a ${req.model} response`);

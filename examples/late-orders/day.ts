@@ -9,7 +9,7 @@ import { Ledger } from "../../src/ledger.ts";
 import { anthropicModel, noModel, type Model } from "../../src/model.ts";
 import { noTape, recordTape, replayTape, type Tape } from "../../src/tape.ts";
 import { AGENT_MODEL, DAILY_CAPS, dayPrompt, lateOrdersAgent, READER_MODEL } from "./agent.ts";
-import { SampleData } from "./data.ts";
+import { SampleData, zonedInstant } from "./data.ts";
 import { ImapMailbox, MaildirMailbox, OutboxTransport, SmtpTransport, type Mailbox, type Transport } from "./mail.ts";
 import { Store } from "./store.ts";
 import { createTestModel, TEST_MODEL } from "./test-model.ts";
@@ -37,17 +37,22 @@ export class Workspace {
   readonly mailbox: Mailbox;
   readonly outbox: Transport;
 
-  constructor(dir: string, opts: { fresh?: boolean; fixtures?: string } = {}) {
+  /** `data` is a folder in the fixtures layout: suppliers.csv, orders.csv, late-lines/DAY.csv and maildir/. */
+  constructor(dir: string, opts: { fresh?: boolean; data?: string } = {}) {
     if (opts.fresh) rmSync(dir, { recursive: true, force: true });
     this.dir = dir;
     this.ledger = new Ledger(join(dir, "ledger.sqlite"));
     this.store = new Store(this.ledger.db);
-    this.data = new SampleData(opts.fixtures ?? FIXTURES);
-    this.mailbox = process.env.MAIL_ADAPTER === "imap" ? new ImapMailbox(required("IMAP_URL")) : new MaildirMailbox(join(this.data.dir, "maildir"));
-    this.outbox = process.env.MAIL_ADAPTER === "imap" ? new SmtpTransport(required("SMTP_URL")) : new OutboxTransport(join(dir, "outbox"));
+    this.data = new SampleData(opts.data ?? process.env.HANDRAIL_DATA ?? FIXTURES);
+    const imap = process.env.MAIL_ADAPTER === "imap";
+    this.mailbox = imap
+      ? new ImapMailbox(required("IMAP_URL"), { domains: this.data.suppliers.map((s) => s.email.split("@")[1]!), since: new Date(`${this.data.days()[0]}T00:00:00Z`) })
+      : new MaildirMailbox(join(this.data.dir, "maildir"));
+    this.outbox = imap ? new SmtpTransport(required("SMTP_URL")) : new OutboxTransport(join(dir, "outbox"));
   }
 
-  app(day: string, readerModel: string): LateOrdersApp {
+  /** `now` is the sending clock; test, record and replay runs pin it to the morning of `day`. */
+  app(day: string, readerModel: string, now: () => Date = () => new Date()): LateOrdersApp {
     return {
       day,
       data: this.data,
@@ -66,10 +71,18 @@ export class Workspace {
             const d = JSON.parse(a.input) as { supplier_id: string; lines: string[]; subject: string };
             return { supplier_id: d.supplier_id, lines: d.lines, subject: d.subject };
           }),
+      waiting: () =>
+        new Set(
+          this.ledger
+            .approvals({ status: "pending" })
+            .filter((a) => a.tool === "draft_followup")
+            .flatMap((a) => (JSON.parse(a.input) as { lines: string[] }).lines),
+        ),
+      now,
     };
   }
 
-  /** The app a queued approval belongs to: same business day as the run that queued it. */
+  /** The app a queued approval belongs to: same business day as the run that queued it, real sending clock. */
   appForApproval(approvalId: string): LateOrdersApp {
     const approval = this.ledger.approval(approvalId);
     return this.app(this.ledger.run(approval.run_id).label, READER_MODEL);
@@ -129,16 +142,16 @@ export interface DayResult extends RunResult {
 
 export async function runDay(ws: Workspace, day: string, opts: DayOptions): Promise<DayResult> {
   const test = opts.mode === "test";
-  const models = opts.models ?? (test ? { agent: TEST_MODEL, reader: TEST_MODEL } : { agent: AGENT_MODEL, reader: READER_MODEL });
+  const replay = opts.mode === "replay" ? replayTape(needTape(opts.tapePath)) : null;
+  // A replay uses the models the tape was recorded with.
+  const recorded = replay?.meta?.models as { agent: string; reader: string } | undefined;
+  const models = opts.models ?? recorded ?? (test ? { agent: TEST_MODEL, reader: TEST_MODEL } : { agent: AGENT_MODEL, reader: READER_MODEL });
   const agent = { ...lateOrdersAgent, model: models.agent };
-  const app = ws.app(day, models.reader);
-  const model = opts.model ?? (test ? createTestModel() : opts.mode === "replay" ? noModel : anthropicModel());
-  const tape: Tape =
-    opts.mode === "replay"
-      ? replayTape(needTape(opts.tapePath))
-      : opts.tapePath
-        ? recordTape(opts.tapePath, `late-orders ${day}`)
-        : noTape;
+  // Live sends use the real clock; everything that must replay exactly sends at 09:00 that morning.
+  const morning = zonedInstant(day, "09:00", TIME_ZONE);
+  const app = ws.app(day, models.reader, opts.mode === "live" ? undefined : () => morning);
+  const model = opts.model ?? (test ? createTestModel() : replay ? noModel : anthropicModel());
+  const tape: Tape = replay ?? (opts.tapePath ? recordTape(opts.tapePath, `late-orders ${day}`, { models }) : noTape);
 
   const result = await runAgent(agent, dayPrompt(day), {
     ledger: ws.ledger,
@@ -177,7 +190,7 @@ export async function runDay(ws: Workspace, day: string, opts: DayOptions): Prom
 
 function needTape(path: string | undefined): string {
   if (!path || !existsSync(path)) {
-    throw new Error(`No recorded tape at ${path ?? "(none)"}. Record one with \`npm run record\` (needs ANTHROPIC_API_KEY; see NEEDS_KEY.md).`);
+    throw new Error(`No tape at ${path ?? "(none)"}. \`npm run sample\` writes tapes for the test model; \`npm run record\` records Claude (needs ANTHROPIC_API_KEY).`);
   }
   return path;
 }
