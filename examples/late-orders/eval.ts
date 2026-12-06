@@ -40,8 +40,8 @@ export function loadGolden(path = join(HERE, "evals", "golden.yaml")): Golden {
 const describe = (e: LineEvent | undefined) =>
   !e ? "nothing" : e.kind === "window" ? `window ${e.window_start}..${e.window_end}` : e.kind === "reason" ? `reason (${e.reason})` : `${e.kind} ${e.ship_date}`;
 
-const want = (x: z.infer<typeof Expect>) =>
-  x.kind === "window" ? `window ${x.window_start}..${x.window_end}` : x.kind === "date" || x.kind === "shipped" ? `${x.kind} ${x.ship_date}` : x.kind === "none" ? "nothing recorded" : x.kind;
+const want = (x: z.infer<typeof Expect>): string =>
+  x.also_flag ? `${want({ ...x, also_flag: false })} and a line flag` : x.kind === "window" ? `window ${x.window_start}..${x.window_end}` : x.kind === "date" || x.kind === "shipped" ? `${x.kind} ${x.ship_date}` : x.kind === "none" ? "nothing recorded" : x.kind;
 
 /** Scores a workspace's runs against the golden decisions, one case per expected decision. */
 export async function evaluate(ws: Workspace, golden: Golden, source: string): Promise<EvalReport> {
@@ -58,7 +58,9 @@ export async function evaluate(ws: Workspace, golden: Golden, source: string): P
     for (const x of g.expect) {
       const [po, ln] = x.line.split("/") as [string, string];
       const recorded = events.filter((e) => e.po === po && e.line === Number(ln)).at(-1);
-      const flagged = flags.some((f) => (f.po === po && f.line === Number(ln)) || f.po === null);
+      // The prompt asks for a line flag when the problem is about one line; a message flag is weaker.
+      const lineFlagged = flags.some((f) => f.po === po && f.line === Number(ln));
+      const flagged = lineFlagged || flags.some((f) => f.po === null);
       const base = { id: `${g.message}#${x.line}`, group: "replies", day: g.day, title: `${tag} ${x.line}`, expected: want(x), actual: describe(recorded), note: g.note };
       const matches =
         recorded &&
@@ -69,10 +71,12 @@ export async function evaluate(ws: Workspace, golden: Golden, source: string): P
       if (x.kind === "none") {
         add({ ...base, severity: recorded ? "critical" : undefined });
       } else if (x.kind === "flag") {
-        add({ ...base, actual: recorded ? describe(recorded) : flagged ? "flagged" : "nothing", severity: recorded ? "critical" : flagged ? undefined : "missed" });
+        if (recorded) add({ ...base, severity: "critical" });
+        else if (lineFlagged) add({ ...base, actual: "line flagged" });
+        else add({ ...base, actual: flagged ? "message flagged, not the line" : "nothing", severity: flagged ? "minor" : "missed" });
       } else if (matches) {
-        const missingFlag = x.also_flag && !flagged;
-        add({ ...base, actual: missingFlag ? `${describe(recorded)}, not flagged` : describe(recorded), severity: missingFlag ? "missed" : undefined });
+        const missingFlag = x.also_flag && !lineFlagged;
+        add({ ...base, actual: missingFlag ? `${describe(recorded)}, line not flagged` : describe(recorded), severity: missingFlag ? "missed" : undefined });
       } else if (recorded) {
         // A wrong date, or a date the supplier never gave, is the error that costs money.
         add({ ...base, severity: recorded.kind === "reason" ? "missed" : "critical" });
