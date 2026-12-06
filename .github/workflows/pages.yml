@@ -1,0 +1,49 @@
+name: Console
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the console data from this commit
+        run: |
+          if ls examples/late-orders/recordings/*.jsonl >/dev/null 2>&1; then
+            npm run replay
+            npm run late-orders -- export --ws replay
+          else
+            npm run sample
+            npm run late-orders -- export
+          fi
+      - run: npm run console:build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: console/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
