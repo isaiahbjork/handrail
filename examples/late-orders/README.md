@@ -18,10 +18,10 @@ The agent does the morning pass. Dana approves the emails.
 | `record_line_update` | auto | Refused unless the quote is in the email, the date fits the email's date, and the line is open for that supplier. |
 | `flag_for_review` | auto | A flagged line is not chased again automatically. |
 | `get_followup_candidates` | auto | The follow-up rule lives here, in code ([`store.ts`](store.ts)). |
-| `draft_followup` | **needs_approval** | Checked before it is queued: right contact, every due line, no extra lines. Sends on approval. |
+| `draft_followup` | **needs_approval** | Checked before it is queued and again on approval: addressed to the supplier's contact only, every due line, no extra lines. A person may edit the subject and body. Sends on approval. |
 | `publish_report` | auto | Numbers come from the records. |
 
-The follow-up rule: a late line is chased when no person owns it (no line flag), it has no ship date or window still in play (plus the supplier's transit days), and it was not chased in the last three business days.
+The follow-up rule: a late line is chased when no person owns it (no line flag), it is not already in a draft waiting for approval, it has no ship date or window still in play (plus the supplier's transit days), and it was not chased in the last three business days.
 
 ## The sample data
 
@@ -64,6 +64,19 @@ npm run late-orders -- mcp                  # MCP on stdio, for Claude Desktop
 ```
 
 With `ANTHROPIC_API_KEY` set: `npm run late-orders -- run <day>` for one live morning, `npm run record` for the whole month on tape, and `npm run replay` to re-run the tapes with no key.
+
+## Run it on your own data
+
+Point `--data` (or `HANDRAIL_DATA`) at a folder with the same layout as [`fixtures/`](fixtures):
+
+| File | Columns |
+|---|---|
+| `suppliers.csv` | `id, name, contact, email, country, timezone, date_style, transit_days` (`date_style` is how the supplier writes dates: `m/d`, `dd.mm.yyyy`, `dd/mm`, `yyyy/mm/dd`) |
+| `orders.csv` | `po, line, supplier_id, sku, description, qty, uom, ordered, promised, status, received, cancelled, customer, sales_order` |
+| `late-lines/YYYY-MM-DD.csv` | one per business day, as your ERP exports it: `po, line, supplier_id, supplier, sku, description, qty_open, uom, promised, days_late, customer, sales_order` |
+| `maildir/` | the purchasing inbox for the same weeks (`cur/` and `new/`), or use `MAIL_ADAPTER=imap` |
+
+Then the same steps as the sample: run the days with `npm run late-orders -- sample --data DIR` to check the plumbing, label a `golden.yaml` for a week or two of real replies (`eval --golden FILE`), record with Claude, and compare the eval scores before anyone relies on it.
 
 ## Files
 

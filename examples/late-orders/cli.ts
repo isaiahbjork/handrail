@@ -24,7 +24,7 @@ const HELP = `late-orders: the handrail worked example
   replay [DAY] [--tapes DIR]      Re-run taped days, no key (default: the committed Claude recording;
                                   --tapes .handrail/sample/tapes for the sample run). Workspace: replay
   run DAY                         One live day; drafts wait for a person. Workspace: live
-  eval [--ws NAME] [--gate]       Score a workspace against evals/golden.yaml
+  eval [--ws NAME] [--gate] [--golden FILE]   Score a workspace against evals/golden.yaml (or FILE)
   show DAY [--ws NAME]            Print one day's run, step by step
   report DAY [--ws NAME]          Print one day's morning report
   approvals [--ws NAME]           List drafts waiting for a decision
@@ -50,6 +50,7 @@ const { positionals, values: flags } = parseArgs({
     port: { type: "string" },
     out: { type: "string" },
     data: { type: "string" },
+    golden: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -122,7 +123,7 @@ async function main(): Promise<number> {
     case "export": {
       const name = flags.ws ?? "sample";
       const ws = new Workspace(wsDir(name));
-      const report = await evaluate(ws, loadGolden(), sourceOf(name));
+      const report = await evaluate(ws, loadGolden(flags.golden), sourceOf(name));
       const out = flags.out ? resolve(flags.out) : join(ROOT, "console/public/data");
       exportForConsole(ws, out, { source: name === "sample" ? "test-model" : "recorded", label: labelOf(name), live: false }, report);
       console.log(`Wrote ${out}`);
@@ -217,7 +218,7 @@ async function runEval(name: string): Promise<number> {
     console.error(`Workspace ${name} has no runs. Run \`npm run sample\` (or replay) first.`);
     return 1;
   }
-  const report = await evaluate(ws, loadGolden(), sourceOf(name));
+  const report = await evaluate(ws, loadGolden(flags.golden), sourceOf(name));
   console.log(formatReport(report));
   writeFileSync(flags.json ?? join(ws.dir, "eval.json"), JSON.stringify(report, null, 2));
   if (flags.gate) {
@@ -253,7 +254,7 @@ function serveConsole(name: string, port: number): number {
         const day = consoleDay(ws, c.req.param("file").replace(/\.json$/, ""));
         return day ? c.json(day) : c.json({ error: "No run that day." }, 404);
       });
-      app.get("/data/eval.json", async (c) => c.json(await evaluate(ws, loadGolden(), sourceOf(name))));
+      app.get("/data/eval.json", async (c) => c.json(await evaluate(ws, loadGolden(flags.golden), sourceOf(name))));
     },
     async mcp(request) {
       const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });

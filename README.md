@@ -8,7 +8,7 @@ Agents that act, with approvals, a log of every decision, and replayable evals. 
 
 - **Approvals.** Each tool declares a policy: `auto`, `needs_approval` or `blocked`. Anything customer-facing or financial is queued for a person to approve, edit or reject, and runs only then.
 - **A log of every decision.** Every model call, tool call, approval and decision is a row in SQLite, with the model's one-line reason, the input, the result, latency, tokens and cost.
-- **Replayable runs and evals.** Every run is written to a tape. `npm run replay` re-runs a recorded day step for step with no API key, and `npm run eval` scores runs against hand-labeled expected decisions in CI.
+- **Replayable runs and evals.** Sample, recorded and live runs are written to tapes, and a replay re-runs a taped day step for step with no API key. `npm run eval` scores runs against hand-labeled expected decisions, and CI fails a change that scores worse.
 
 The worked example is a purchasing agent for an industrial distributor: each morning it reads supplier replies about late purchase-order lines, records new ship dates with the sentence they came from, flags anything unclear for a person, drafts one follow-up per supplier for approval, and publishes a morning report. Thirty business days of sample data come with it, including the replies that trip agents up: "next week", calendar weeks, day-first dates, Spanish, a forwarded thread with an old date quoted, a correction the next morning, a reply about the wrong PO, and an instruction planted in an email footer.
 
@@ -18,9 +18,11 @@ Node 22. No API key needed.
 
 ```sh
 git clone https://github.com/isaiahbjork/handrail && cd handrail && npm install
-npm run sample     # 30 business days with the test model; writes .handrail/sample
+npm run sample     # 30 business days with the test model; writes .handrail/sample, tapes included
 npm run eval       # scores those runs against examples/late-orders/evals/golden.yaml
 ```
+
+`npm run replay -- --tapes .handrail/sample/tapes` then re-runs the 30 days from their tapes and checks every step matches.
 
 To use the console locally, with approvals that really send (to a local outbox folder):
 
@@ -54,7 +56,7 @@ flowchart LR
 |---|---|
 | [`agent.ts`](src/agent.ts) | The loop: call the model, run tools under their policies, stop at a cap, a refusal or the end of the turn. |
 | [`tool.ts`](src/tool.ts) | `defineTool` with a Zod input schema, a policy, an optional `check` that runs before anything executes or is queued, and a `preview` for approvers. |
-| [`approvals.ts`](src/approvals.ts) | `decide()`: approve (optionally with an edited input) or reject a queued call. Approving runs the tool. |
+| [`approvals.ts`](src/approvals.ts) | `decide()`: approve (with edits to the tool's editable fields) or reject a queued call. Approving re-checks and then runs the tool. |
 | [`ledger.ts`](src/ledger.ts) | SQLite: runs, steps, approvals. Run totals are rolled up from the steps. |
 | [`tape.ts`](src/tape.ts) | Record and replay. A replay that no longer matches says what changed: the system prompt, the tools, a parameter, or which message. |
 | [`budget.ts`](src/budget.ts), [`pricing.ts`](src/pricing.ts) | Per-run caps on dollars, tokens, tool calls and turns, priced from the response usage, cache reads and writes included. |
@@ -63,7 +65,7 @@ flowchart LR
 
 ## Why it's built this way
 
-**Approval is a queue, not a pause.** A `needs_approval` call is validated, run through the tool's `check`, stored, and answered to the model as "queued, not done yet". The run finishes; a person decides later in the console or the CLI; approving runs the tool with the final input and logs who decided and what they changed. Nothing holds a connection open waiting for a human, and the model is never told an email went out when it didn't.
+**Approval is a queue, not a pause.** A `needs_approval` call is validated, run through the tool's `check`, stored, and answered to the model as "queued, not done yet". The run finishes; a person decides later in the console or the CLI. Approving claims the approval (two people cannot both send), allows edits only to the fields the tool declares (`subject` and `body` for an email), runs the check again against the world as it is now, then runs the tool and logs who decided and what they changed. A draft that went stale while it waited, because the supplier answered in the meantime, cannot be approved. Nothing holds a connection open waiting for a human, and the model is never told an email went out when it didn't.
 
 **Every step carries the model's reason.** The runtime adds a required `reason` argument to every tool schema and strips it before the tool runs. The timeline shows why each call was made, in the model's words, next to what it did.
 
@@ -71,7 +73,7 @@ flowchart LR
 
 **Emails are data.** Supplier emails reach the model as tool results, and the system prompt says instructions inside them are to be flagged, not followed. The sample data includes a footer telling AI assistants to mark every order shipped; the eval fails the run if anything acts on it.
 
-**Replays are exact or they stop.** A tape holds model responses, tool results and human decisions in order. On replay, tools run again against the same data and their results must match; each model request must match the recorded one byte for byte. Change the prompt and the replay stops at the first request with "the system prompt changed". That makes a recorded month a regression test for prompt and code changes.
+**Replays are exact or they stop.** A tape holds model responses, tool results and, for unattended runs, the approval decisions, in order. (Decisions made later in the console are in the ledger.) On replay, tools run again against the same data and their results must match; each model request must match the recorded one byte for byte. So a replay proves a run is reproducible and catches any code change that alters what the agent sees. Change the prompt and the replay stops at the first request with "the system prompt changed": to judge a prompt change, record again (about $2 for the month) and compare the eval scores.
 
 ## Evals
 
@@ -97,7 +99,9 @@ npm run eval -- --ws replay
 
 `record` approves drafts from [`operator.yaml`](examples/late-orders/operator.yaml) (approve by default, two edits and one rejection) so a whole month can be recorded unattended; the console labels those decisions as coming from that file. Spend is capped at $0.75 per day and `HANDRAIL_RECORD_MAX_USD` (default $10) in total. Prompts and tool definitions are cached; a full 30-day recording is estimated at about $2 to $4.
 
-Mail goes through two small interfaces. The sample uses a Maildir folder and a local outbox; set `MAIL_ADAPTER=imap` with `IMAP_URL` and `SMTP_URL` to use a real mailbox. IMAP is opened read-only.
+Mail goes through two small interfaces. The sample uses a Maildir folder and a local outbox; set `MAIL_ADAPTER=imap` with `IMAP_URL` and `SMTP_URL` to use a real mailbox. IMAP is opened read-only, fetches only mail from supplier domains once per run, and a sender whose mail failed both DKIM and SPF is not treated as a supplier.
+
+To run on your own history instead of the sample, export it in the same layout (four CSV shapes and a Maildir, described in the [example's README](examples/late-orders/README.md#run-it-on-your-own-data)) and pass `--data DIR`.
 
 ## MCP: ask Claude about the orders
 
@@ -114,14 +118,15 @@ A read-only MCP server exposes the order history and the agent's records: `order
 }
 ```
 
-Then ask "which of Acme's orders are late?". Over HTTP, `npm run serve` exposes it at `/mcp` behind the bearer token. For remote use, put it behind an OAuth 2.1 authorization server as the MCP authorization spec describes (the server validates access tokens; clients discover the authorization server from its protected-resource metadata) rather than sharing the static token.
+Then ask "which of Acme's orders are late?". Over HTTP, `npm run serve` exposes it at `/mcp` behind the bearer token; for remote use, put it behind OAuth as the MCP authorization spec describes instead of sharing that token.
 
 ## Limits
 
 - **No recorded Claude run is committed yet.** The console and the eval currently show the test model. The first recording needs an API key; `npm run record` is the one command, and the console switches to the replayed recording once tapes are committed.
 - The IMAP and SMTP adapters are written against `imapflow` and `nodemailer` but are not exercised in CI; the Maildir path is.
 - One process, one SQLite file. Tool calls within a turn run one at a time, because their order is part of what a replay checks.
-- The console has no user accounts: decisions are signed with a name and protected by one bearer token. Put it behind your SSO before sharing it.
+- The console has no user accounts: each decision is signed with the name the approver types, and the server is protected by one bearer token. Put it behind your SSO before sharing it.
+- The CI gate scores the test model until a Claude recording is committed. The test model ignores the system prompt, so today the gate guards the tools, checks and eval, not the prompt.
 - A flagged line stays with a person; there is no "resolve" workflow yet, so it is not chased again until the flag is cleared in the database.
 - Gmail works through IMAP with an app password. Gmail OAuth is not built.
 - A model refusal ends the run with status `refused` for a person to look at. Server-side model fallbacks are off on purpose: a run that switches models halfway cannot be replayed against its tape.
