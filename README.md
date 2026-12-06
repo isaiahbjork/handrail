@@ -124,6 +124,7 @@ Then ask "which of Acme's orders are late?". Over HTTP, `npm run serve` exposes 
 - The console has no user accounts: decisions are signed with a name and protected by one bearer token. Put it behind your SSO before sharing it.
 - A flagged line stays with a person; there is no "resolve" workflow yet, so it is not chased again until the flag is cleared in the database.
 - Gmail works through IMAP with an app password. Gmail OAuth is not built.
+- A model refusal ends the run with status `refused` for a person to look at. Server-side model fallbacks are off on purpose: a run that switches models halfway cannot be replayed against its tape.
 
 ## Layout
 

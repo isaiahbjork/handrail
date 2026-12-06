@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { ToolContext } from "../../src/tool.ts";
 import type { InboundMessage } from "./mail.ts";
@@ -51,10 +52,9 @@ Put in concerns anything a person should see: a PO number that is not in open_li
 message_type: update (has information about open lines), auto_reply, not_about_open_lines (newsletters, customers, other topics), or unclear.
 Dates are YYYY-MM-DD.`;
 
-function outputSchema(): Record<string, unknown> {
-  const { $schema: _ignored, ...schema } = z.toJSONSchema(Reading, { target: "draft-7" }) as Record<string, unknown>;
-  return schema;
-}
+// The SDK's helper strips JSON Schema keywords that structured outputs do not accept (integer bounds and
+// the like). Only the plain format goes into the request, so it stays serializable and hashable for tapes.
+const { type: formatType, schema: outputSchema } = zodOutputFormat(Reading);
 
 export async function readReply(input: ReaderInput, model: string, ctx: ToolContext<unknown>): Promise<Reading> {
   const req: Anthropic.MessageCreateParamsNonStreaming = {
@@ -62,7 +62,7 @@ export async function readReply(input: ReaderInput, model: string, ctx: ToolCont
     max_tokens: 4000,
     system: READER_SYSTEM,
     messages: [{ role: "user", content: JSON.stringify(input) }],
-    output_config: { effort: "low", format: { type: "json_schema", schema: outputSchema() } },
+    output_config: { effort: "low", format: { type: formatType, schema: outputSchema } },
   };
   const response = await ctx.model(req, "read_reply");
   const text = response.content.find((b): b is Anthropic.TextBlock => b.type === "text")?.text ?? "";
