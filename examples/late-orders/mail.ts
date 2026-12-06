@@ -10,11 +10,18 @@ import { simpleParser, type ParsedMail } from "mailparser";
 
 export interface InboundMessage {
   id: string;
+  /** The From header as displayed, e.g. "Rita Novak <orders@kessler-fasteners.example>". */
   from: string;
+  /** The bare From address, lowercased. Suppliers are matched on this, never on the display name. */
+  address: string;
   date: Date;
   subject: string;
   text: string;
-  /** From the receiving server's Authentication-Results header: false when DKIM and SPF both failed. Unset when unknown. */
+  /**
+   * From the topmost Authentication-Results header (the one your own mail server added): true on
+   * dmarc=pass or on a dkim=pass signed by the From domain, false otherwise. Unset when the
+   * message has no such header, as in the local sample Maildir.
+   */
   authenticated?: boolean;
 }
 
@@ -36,16 +43,34 @@ export interface Transport {
   send(mail: OutgoingMail): Promise<{ messageId: string }>;
 }
 
+/**
+ * Whether the receiving server vouched for the From domain. Only the topmost header counts: a
+ * sender can put any Authentication-Results lines into its own message, below the one your server
+ * prepends. SPF alone proves nothing about the From domain, so it is not enough.
+ */
+function authenticated(parsed: ParsedMail, address: string): boolean | undefined {
+  const top = parsed.headerLines.find((h) => h.key === "authentication-results");
+  if (!top) return undefined;
+  const line = top.line.toLowerCase();
+  const domain = address.split("@")[1] ?? "";
+  if (/\bdmarc=pass\b/.test(line)) return true;
+  for (const m of line.matchAll(/\bdkim=pass\b[^;]*?header\.d=([a-z0-9.-]+)/g)) {
+    if (domain === m[1] || domain.endsWith(`.${m[1]}`)) return true;
+  }
+  return false;
+}
+
 function toInbound(parsed: ParsedMail, fallbackId: string): InboundMessage {
-  const auth = parsed.headers.get("authentication-results");
-  const results = (Array.isArray(auth) ? auth.join(";") : typeof auth === "string" ? auth : "").toLowerCase();
+  const address = (parsed.from?.value[0]?.address ?? "").toLowerCase();
+  const auth = authenticated(parsed, address);
   return {
     id: parsed.messageId ?? fallbackId,
     from: parsed.from?.text ?? "",
+    address,
     date: parsed.date ?? new Date(0),
     subject: parsed.subject ?? "",
     text: (parsed.text ?? "").replace(/\r\n/g, "\n").trimEnd(),
-    ...(results ? { authenticated: /\b(dkim|spf)=pass\b/.test(results) } : {}),
+    ...(auth === undefined ? {} : { authenticated: auth }),
   };
 }
 

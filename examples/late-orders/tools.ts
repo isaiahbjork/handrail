@@ -18,8 +18,10 @@ export interface LateOrdersApp {
   from: string;
   /** The distributor's time zone; the morning run sees mail that arrived before 07:00 there. */
   timeZone: string;
-  /** Message ids handed to the agent in this run; marked processed when the run completes. */
-  listed: Set<string>;
+  /** Messages handed to the agent in this run (id -> "from: subject"). */
+  listed: Map<string, string>;
+  /** Messages the agent opened with read_reply; only these are marked processed when the run completes. */
+  opened: Set<string>;
   /** Follow-ups queued for approval in a run, for the report. */
   drafts: (runId: string) => Array<{ supplier_id: string; lines: string[]; subject: string }>;
   /** Lines in follow-ups that are still waiting for a person. They are not drafted again. */
@@ -47,11 +49,12 @@ async function message(app: LateOrdersApp, id: string): Promise<InboundMessage> 
 }
 
 /**
- * The supplier a message comes from, matched by domain. A message whose mail server reported a
- * failed DKIM/SPF check is never treated as coming from a supplier.
+ * The supplier a message comes from: the exact domain of the From address (never the display
+ * name). Mail your server could not tie to that domain (no DMARC pass, no aligned DKIM) is never
+ * treated as coming from a supplier.
  */
 function senderOf(app: LateOrdersApp, m: InboundMessage): Supplier | null {
-  return m.authenticated === false ? null : app.data.supplierFor(m.from);
+  return m.authenticated === false ? null : app.data.supplierFor(m.address);
 }
 
 /** The sender's local calendar date: what "Thursday" and "next week" are relative to. */
@@ -96,7 +99,7 @@ export const listNewReplies = defineTool<LateOrdersApp, Record<string, never>>({
   policy: "auto",
   async run(_input, { app }: Ctx) {
     const msgs = await inbox(app);
-    msgs.forEach((m) => app.listed.add(m.id));
+    msgs.forEach((m) => app.listed.set(m.id, `${m.from}: ${m.subject}`));
     return msgs.map((m) => ({
       message_id: m.id,
       from: m.from,
@@ -116,6 +119,7 @@ export const readReplyTool = defineTool<LateOrdersApp, { message_id: string }>({
   async run({ message_id }, ctx: Ctx) {
     const { app } = ctx;
     const m = await message(app, message_id);
+    app.opened.add(m.id);
     const supplier = senderOf(app, m);
     const open = supplier ? openLinesFor(app, supplier.id) : [];
     const day = senderDay(m, supplier, app.timeZone);

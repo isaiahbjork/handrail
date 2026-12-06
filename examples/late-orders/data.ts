@@ -134,10 +134,11 @@ export class SampleData {
     return s;
   }
 
-  /** Matches a sender to a supplier by email domain. */
-  supplierFor(fromAddress: string): Supplier | null {
-    const domain = fromAddress.toLowerCase().match(/@([^>\s]+)/)?.[1];
-    return this.suppliers.find((s) => s.email.toLowerCase().endsWith(`@${domain}`)) ?? null;
+  /** Matches a bare sender address to a supplier by its exact email domain. */
+  supplierFor(address: string): Supplier | null {
+    const domain = address.toLowerCase().split("@")[1];
+    if (!domain) return null;
+    return this.suppliers.find((s) => s.email.toLowerCase().split("@")[1] === domain) ?? null;
   }
 }
 
