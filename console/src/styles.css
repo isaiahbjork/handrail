@@ -885,6 +885,13 @@ table.lines {
   color: var(--text-2);
   margin: 24px 0;
 }
+.compare {
+  margin: 12px 0 0;
+  color: var(--text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .double {
   margin: 14px 0 0;
   padding: 10px 12px;

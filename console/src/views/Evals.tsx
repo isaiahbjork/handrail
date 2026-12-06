@@ -19,13 +19,15 @@ const GROUPS: Record<string, string> = {
 
 export function Evals() {
   const [report, setReport] = useState<EvalReport | null>(null);
-  const [filter, setFilter] = useState<"failures" | "all" | string>("failures");
+  const [picked, setFilter] = useState<"failures" | "all" | string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadEval().then(setReport, (e: Error) => setError(e.message));
   }, []);
 
+  // Open on the failures, or on every case when nothing failed.
+  const filter = picked ?? (report && report.summary.passed === report.summary.total ? "all" : "failures");
   const rows = useMemo(() => {
     if (!report) return [];
     if (filter === "failures") return report.cases.filter((c) => !c.pass);
@@ -55,6 +57,18 @@ export function Evals() {
             <p className="double">
               This score is the rules-based test double, not Claude. It shows the harness catching mistakes,
               not how good the agent is.
+            </p>
+          )}
+          {report.compare && (
+            <p className="compare">
+              {report.compare.model === "test-model" ? (
+                "The rules-based test model on the same days"
+              ) : (
+                <span className="mono">{report.compare.model}</span>
+              )}
+              : {report.compare.summary.passed}/{report.compare.summary.total} (
+              {report.compare.summary.critical} critical, {report.compare.summary.missed} missed,{" "}
+              {report.compare.summary.minor} minor).
             </p>
           )}
         </div>

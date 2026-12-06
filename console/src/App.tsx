@@ -118,6 +118,8 @@ export function App() {
           replies. Company names use reserved <code>.example</code> domains.
           {manifest.source === "test-model" &&
             " This copy was produced by the test model, a deterministic rules-based stand-in for Claude, so tokens and cost read zero."}
+          {manifest.source === "recorded" &&
+            " This copy replays a month recorded with Claude (claude-sonnet-5-5 as the agent, claude-haiku-5-5 reading replies). Its approvals were decided by operator.yaml, except the last morning's, which wait for you."}
         </p>
         <a href="https://github.com/isaiahbjork/handrail">github.com/isaiahbjork/handrail</a>
       </footer>

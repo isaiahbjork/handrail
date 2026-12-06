@@ -175,4 +175,5 @@ export interface EvalReport {
     minor: number;
     by_group: Record<string, { total: number; passed: number }>;
   };
+  compare?: { source: string; model: string; summary: EvalReport["summary"] };
 }

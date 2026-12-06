@@ -34,7 +34,8 @@ const HELP = `late-orders: the handrail worked example
   release ID [--ws NAME]          Put an approval stuck in "deciding" (the process died mid-send) back to pending
   serve [--ws NAME] [--port N]    Local console, approvals API and MCP over HTTP
   mcp [--ws NAME]                 MCP server on stdio (for Claude Desktop)
-  export [--ws NAME] [--out DIR]  JSON for the static console
+  export [--ws NAME] [--out DIR] [--compare NAME]
+                                  JSON for the static console; --compare adds another workspace's score
 
 Workspaces live in .handrail/<name> in the repo (or $HANDRAIL_HOME). The default is "sample".
 --data DIR (or $HANDRAIL_DATA) runs against your own history instead of the sample data.`;
@@ -53,6 +54,7 @@ const { positionals, values: flags } = parseArgs({
     out: { type: "string" },
     data: { type: "string" },
     golden: { type: "string" },
+    compare: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
@@ -148,13 +150,20 @@ async function main(): Promise<number> {
     case "export": {
       const name = flags.ws ?? "sample";
       const ws = new Workspace(wsDir(name));
-      const report = await evaluate(ws, loadGolden(flags.golden), sourceOf(name));
+      const golden = loadGolden(flags.golden);
+      const report = await evaluate(ws, golden, sourceOf(name));
+      // The same days scored for another workspace (the test model next to Claude, say), shown beside the score.
+      const other = flags.compare
+        ? await evaluate(new Workspace(wsDir(flags.compare)), golden, sourceOf(flags.compare))
+        : undefined;
       const out = flags.out ? resolve(flags.out) : join(ROOT, "console/public/data");
       exportForConsole(
         ws,
         out,
         { source: describeWorkspace(name).source, label: labelOf(name), live: false },
-        report,
+        other
+          ? { ...report, compare: { source: other.source, model: other.model, summary: other.summary } }
+          : report,
       );
       console.log(`Wrote ${out}`);
       return 0;
@@ -210,7 +219,7 @@ async function replay(through: string | undefined): Promise<number> {
   const days = taped.filter((d) => !through || d <= through).sort();
   if (days.length === 0) {
     console.error(
-      `No tapes in ${dir}.\nThe Claude recording is not committed yet (\`npm run record\` makes it; needs ANTHROPIC_API_KEY).\nTo replay the test-model run instead: npm run sample && npm run replay -- --tapes .handrail/sample/tapes`,
+      `No tapes in ${dir}.\nThe Claude recording lives in examples/late-orders/recordings (\`npm run record\` writes it again; needs ANTHROPIC_API_KEY).\nTo replay the test-model run instead: npm run sample && npm run replay -- --tapes .handrail/sample/tapes`,
     );
     return 1;
   }

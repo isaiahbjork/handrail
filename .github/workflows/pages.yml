@@ -28,7 +28,8 @@ jobs:
         run: |
           if ls examples/late-orders/recordings/*.jsonl >/dev/null 2>&1; then
             npm run replay
-            npm run late-orders -- export --ws replay
+            npm run sample
+            npm run late-orders -- export --ws replay --compare sample
           else
             npm run sample
             npm run late-orders -- export

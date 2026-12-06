@@ -35,6 +35,8 @@ export interface EvalReport {
     minor: number;
     by_group: Record<string, { total: number; passed: number }>;
   };
+  /** Another run scored on the same cases, for the console to show beside this one. */
+  compare?: { source: string; model: string; summary: EvalReport["summary"] };
 }
 
 export function summarize(cases: EvalCase[]): EvalReport["summary"] {
