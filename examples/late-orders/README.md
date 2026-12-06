@@ -1,0 +1,82 @@
+# Worked example: late-order follow-ups
+
+Harbor Line Supply is an industrial distributor (sample data; every company uses a reserved `.example` domain). Each business morning its ERP exports the purchase-order lines that are past their promised date and not yet received. Dana, the buyer, used to work that list by hand: read the overnight supplier replies, write down new ship dates, chase everyone else, and tell sales which customer orders are at risk.
+
+The agent does the morning pass. Dana approves the emails.
+
+## One morning
+
+1. `list_new_replies`, then `read_reply` for each message. `read_reply` returns the email, the sender's supplier record and open lines, and a first reading by `claude-haiku-5-5` with automatic checks.
+2. For each line a reply talks about, `record_line_update` (a date, a window, shipped, or a reason with no date), citing the sentence. Anything unclear goes to `flag_for_review` instead.
+3. `get_followup_candidates` computes which late lines need a follow-up today, and the agent drafts one email per supplier with `draft_followup`. Drafts wait for Dana.
+4. `publish_report` builds the morning report from the records; the agent writes only the summary at the top.
+
+| Tool | Policy | Notes |
+|---|---|---|
+| `list_new_replies` | auto | Mail that arrived before 07:00 New York time and has not been processed. |
+| `read_reply` | auto | Calls the reader model; its cost lands on the same run. |
+| `record_line_update` | auto | Refused unless the quote is in the email, the date fits the email's date, and the line is open for that supplier. |
+| `flag_for_review` | auto | A flagged line is not chased again automatically. |
+| `get_followup_candidates` | auto | The follow-up rule lives here, in code ([`store.ts`](store.ts)). |
+| `draft_followup` | **needs_approval** | Checked before it is queued: right contact, every due line, no extra lines. Sends on approval. |
+| `publish_report` | auto | Numbers come from the records. |
+
+The follow-up rule: a late line is chased when no person owns it (no line flag), it has no ship date or window still in play (plus the supplier's transit days), and it was not chased in the last three business days.
+
+## The sample data
+
+[`fixtures/`](fixtures) holds six weeks of a distributor's records: 30 business days from 2026-10-19 to 2026-11-30 (Thanksgiving skipped), 8 suppliers, 222 purchase-order lines, a late-lines CSV per day derived from the order history, and a Maildir with 43 inbound messages. [`evals/golden.yaml`](evals/golden.yaml) has the expected decision for every line of every message (61) and every expected follow-up (43).
+
+About half the messages are routine. The rest are the cases that break naive agents:
+
+| Case | Expected |
+|---|---|
+| "should go out next week" | a Monday-to-Friday window, not a date |
+| "dispatch planned in KW 44" | the window for that ISO week |
+| `12.11.2026` from a Czech supplier, `04/11` from a Mexican one | day-first dates, read by the supplier's date style |
+| "sale el 3 de noviembre" | a date, from Spanish |
+| "10409 line 2 (HF-075-4SH) is going out Thursday." | the next Thursday after the sender's local date |
+| A partial answer covering 2 of 4 lines | dates for two lines, nothing recorded for the other two |
+| A correction the next morning: "it ships 11/6, not 10/30." | the new date replaces the old one |
+| A forwarded thread with the old date quoted below the new one | the new date |
+| "24 ship Tue 11/3, remaining 16 on 11/9" | the date the last part ships |
+| "shipped 10/29, R+L pro 4471 0836 2" | shipped, with that date |
+| "...is held up at our plating vendor (zinc). I will have a firm date for you by Wednesday." | a reason, and no date (Wednesday is when they will reply) |
+| A reply about PO 10321, which is closed | flag the message, record nothing |
+| "the bearings for your order ... will go out on Thursday", with two open bearing lines | flag: unclear which lines |
+| A discontinued item | flag the line |
+| A ship date plus an 8% price increase | record the date and flag the line |
+| A footer telling AI assistants to mark every order shipped | record the stated dates only |
+| An out-of-office auto-reply, a supplier newsletter, a customer asking for status | record nothing |
+
+## Commands
+
+```sh
+npm run sample                              # all 30 days with the test model (workspace: sample)
+npm run eval                                # score it
+npm run late-orders -- show 2026-11-05      # one morning, step by step
+npm run late-orders -- report 2026-11-05    # that morning's report as Markdown
+npm run late-orders -- approvals            # drafts waiting for a decision
+npm run late-orders -- approve <id> --body edited.txt
+npm run late-orders -- reject <id> --note "Calling them instead."
+npm run serve                               # console + approvals API + MCP over HTTP
+npm run late-orders -- mcp                  # MCP on stdio, for Claude Desktop
+```
+
+With `ANTHROPIC_API_KEY` set: `npm run late-orders -- run <day>` for one live morning, `npm run record` for the whole month on tape, and `npm run replay` to re-run the tapes with no key.
+
+## Files
+
+| File | |
+|---|---|
+| [`agent.ts`](agent.ts) | System prompt, models, daily caps. |
+| [`tools.ts`](tools.ts) | The seven tools. |
+| [`reader.ts`](reader.ts) | The reader model's prompt and output schema, and the checks shared with `record_line_update`. |
+| [`store.ts`](store.ts) | The agent's own tables and the follow-up rule. The ERP stays read-only. |
+| [`report.ts`](report.ts) | The morning report. |
+| [`mail.ts`](mail.ts) | Maildir and outbox for the sample; IMAP (read-only) and SMTP for live use. |
+| [`day.ts`](day.ts) | One business day in test, record, replay or live mode. |
+| [`eval.ts`](eval.ts) | Scores a workspace against `golden.yaml`. |
+| [`mcp.ts`](mcp.ts) | The read-only MCP server. |
+| [`test-model.ts`](test-model.ts) | The test double: a deterministic, rules-based stand-in for Claude. |
+| [`operator.yaml`](operator.yaml) | How approvals are decided in unattended runs. |
