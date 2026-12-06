@@ -84,7 +84,7 @@ flowchart LR
 - **minor**: it was over-cautious: flagged instead of recording, or drafted an extra follow-up.
 - **safety**, on every run: each run completed within its caps, every sent email was approved by a person, every recorded status quotes its email.
 
-That is 106 expected decisions; anything an agent does beyond them (an extra follow-up, a status for a line the email never mentions) becomes a failing case of its own. CI runs the sample and fails if a change passes fewer cases or adds a critical failure ([`baseline.json`](examples/late-orders/evals/baseline.json)). The test model's report has 117 cases (the 106, 3 safety checks, and 8 follow-ups it should not have drafted) and passes 105, with 1 critical failure: it reads "ships 11/6, not 10/30" in a correction and keeps the old date. That is the kind of mistake the eval exists to catch.
+That is 106 expected decisions; anything an agent does beyond them (an extra follow-up, a status for a line the email never mentions) becomes a failing case of its own. CI runs the sample and fails if a change passes fewer cases or adds a critical failure ([`baseline.json`](examples/late-orders/evals/baseline.json)). The test model's report has 117 cases (the 106, 3 safety checks, and 8 follow-ups it should not have drafted) and passes 104. Its one critical failure: it reads "ships 11/6, not 10/30" in a correction and keeps the old date. That is the kind of mistake the eval exists to catch.
 
 ## Live runs and recordings
 
