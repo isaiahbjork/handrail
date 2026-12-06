@@ -14,6 +14,8 @@ export interface InboundMessage {
   date: Date;
   subject: string;
   text: string;
+  /** From the receiving server's Authentication-Results header: false when DKIM and SPF both failed. Unset when unknown. */
+  authenticated?: boolean;
 }
 
 export interface Mailbox {
@@ -35,12 +37,15 @@ export interface Transport {
 }
 
 function toInbound(parsed: ParsedMail, fallbackId: string): InboundMessage {
+  const auth = parsed.headers.get("authentication-results");
+  const results = (Array.isArray(auth) ? auth.join(";") : typeof auth === "string" ? auth : "").toLowerCase();
   return {
     id: parsed.messageId ?? fallbackId,
     from: parsed.from?.text ?? "",
     date: parsed.date ?? new Date(0),
     subject: parsed.subject ?? "",
     text: (parsed.text ?? "").replace(/\r\n/g, "\n").trimEnd(),
+    ...(results ? { authenticated: /\b(dkim|spf)=pass\b/.test(results) } : {}),
   };
 }
 
@@ -103,15 +108,29 @@ export class OutboxTransport implements Transport {
   }
 }
 
-/** IMAP, opened read-only: the agent can read the inbox but never move, flag or delete mail. */
+/**
+ * IMAP, opened read-only: the agent can read the inbox but never move, flag or delete mail. It
+ * fetches only mail from the given supplier domains, from `since` on, and keeps the result for the
+ * rest of the run instead of downloading the inbox for every tool call.
+ */
 export class ImapMailbox implements Mailbox {
   private readonly url: URL;
+  private readonly domains: string[];
+  private readonly since: Date;
+  private cache: { before: number; messages: Promise<InboundMessage[]> } | undefined;
 
-  constructor(url: string) {
+  constructor(url: string, opts: { domains: string[]; since: Date }) {
     this.url = new URL(url);
+    this.domains = opts.domains;
+    this.since = opts.since;
   }
 
-  async list(before: Date): Promise<InboundMessage[]> {
+  list(before: Date): Promise<InboundMessage[]> {
+    if (this.cache?.before !== before.getTime()) this.cache = { before: before.getTime(), messages: this.fetch(before) };
+    return this.cache.messages;
+  }
+
+  private async fetch(before: Date): Promise<InboundMessage[]> {
     const { ImapFlow } = await import("imapflow");
     const client = new ImapFlow({
       host: this.url.hostname,
@@ -123,9 +142,9 @@ export class ImapMailbox implements Mailbox {
     await client.connect();
     try {
       await client.mailboxOpen("INBOX", { readOnly: true });
-      const since = new Date(before.getTime() - 14 * 86_400_000);
       const out: InboundMessage[] = [];
-      for await (const msg of client.fetch({ since, before }, { source: true, uid: true })) {
+      const query = { since: this.since, before, or: this.domains.map((d) => ({ from: `@${d}` })) };
+      for await (const msg of client.fetch(query, { source: true, uid: true })) {
         if (msg.source) out.push(toInbound(await simpleParser(msg.source), `<imap-${msg.uid}@${this.url.hostname}>`));
       }
       return out.filter((m) => m.date < before).sort((a, b) => a.date.getTime() - b.date.getTime());
