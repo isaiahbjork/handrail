@@ -20,7 +20,13 @@ function agentWith(stock: Record<string, number>, outbox: string[], system = "Yo
     model: MODEL,
     system,
     tools: [
-      defineTool({ name: "check_stock", description: "d", input: z.object({ sku: z.string() }), policy: "auto", run: (i: { sku: string }) => ({ on_hand: stock[i.sku] ?? 0 }) }),
+      defineTool({
+        name: "check_stock",
+        description: "d",
+        input: z.object({ sku: z.string() }),
+        policy: "auto",
+        run: (i: { sku: string }) => ({ on_hand: stock[i.sku] ?? 0 }),
+      }),
       defineTool({
         name: "send_email",
         description: "d",
@@ -39,7 +45,12 @@ function agentWith(stock: Record<string, number>, outbox: string[], system = "Yo
 const script = () =>
   scriptedModel([
     reply(MODEL, [toolUse("t1", "check_stock", { reason: "r", sku: "A" })], "tool_use", usage(900, 30)),
-    reply(MODEL, [toolUse("t2", "send_email", { reason: "low stock", body: "Reorder A" })], "tool_use", usage(950, 30)),
+    reply(
+      MODEL,
+      [toolUse("t2", "send_email", { reason: "low stock", body: "Reorder A" })],
+      "tool_use",
+      usage(950, 30),
+    ),
     reply(MODEL, [text("Queued a reorder.")], "end_turn", usage(990, 8)),
   ]);
 
@@ -48,8 +59,20 @@ async function recordRun(path: string) {
   const outbox: string[] = [];
   const agent = agentWith({ A: 2 }, outbox);
   const tape = recordTape(path, "day-1");
-  const { run, approvals } = await runAgent(agent, "Check A.", { ledger, model: script(), app: null, caps, label: "day-1", mode: "live", tape });
-  await decide(approvals[0]!, { action: "approve", input: { body: "Reorder 50 of A" }, by: "dana" }, { ledger, tools: agent.tools, app: null, tape });
+  const { run, approvals } = await runAgent(agent, "Check A.", {
+    ledger,
+    model: script(),
+    app: null,
+    caps,
+    label: "day-1",
+    mode: "live",
+    tape,
+  });
+  await decide(
+    approvals[0]!,
+    { action: "approve", input: { body: "Reorder 50 of A" }, by: "dana" },
+    { ledger, tools: agent.tools, app: null, tape },
+  );
   tape.close();
   return { ledger, run, outbox };
 }
@@ -59,7 +82,15 @@ async function replayRun(path: string, opts: { stock?: Record<string, number>; s
   const outbox: string[] = [];
   const agent = agentWith(opts.stock ?? { A: 2 }, outbox, opts.system);
   const tape = replayTape(path);
-  const { run, approvals } = await runAgent(agent, "Check A.", { ledger, model: noModel, app: null, caps, label: "day-1", mode: "replay", tape });
+  const { run, approvals } = await runAgent(agent, "Check A.", {
+    ledger,
+    model: noModel,
+    app: null,
+    caps,
+    label: "day-1",
+    mode: "replay",
+    tape,
+  });
   for (let d = tape.decision(); d; d = tape.decision()) {
     const approval = ledger.approvals({ runId: run.id }).find((a) => a.step === d.step)!;
     await decide(approval.id, d, { ledger, tools: agent.tools, app: null, tape });
@@ -73,13 +104,29 @@ const anyId = (s: string | null) => s?.replace(/apr_[0-9a-f]+/g, "apr_*") ?? nul
 const shape = (ledger: Ledger, runId: string) =>
   ledger
     .steps(runId)
-    .map(({ kind, name, status, reason, input, output, cost_usd }) => ({ kind, name, status, reason, input: anyId(input), output: anyId(output), cost_usd }));
+    .map(({ kind, name, status, reason, input, output, cost_usd }) => ({
+      kind,
+      name,
+      status,
+      reason,
+      input: anyId(input),
+      output: anyId(output),
+      cost_usd,
+    }));
 
 describe("tapes", () => {
   it("records a run with its decisions and replays it exactly, with no model", async () => {
     const path = join(mkdtempSync(join(tmpdir(), "handrail-")), "day-1.jsonl");
     const recorded = await recordRun(path);
-    expect(readTape(path).map((e) => e.type)).toEqual(["header", "model", "tool", "model", "model", "decision", "tool"]);
+    expect(readTape(path).map((e) => e.type)).toEqual([
+      "header",
+      "model",
+      "tool",
+      "model",
+      "model",
+      "decision",
+      "tool",
+    ]);
 
     const replayed = await replayRun(path);
     expect(shape(replayed.ledger, replayed.run.id)).toEqual(shape(recorded.ledger, recorded.run.id));
@@ -90,12 +137,16 @@ describe("tapes", () => {
   it("names what changed when the prompt no longer matches the recording", async () => {
     const path = join(mkdtempSync(join(tmpdir(), "handrail-")), "day-1.jsonl");
     await recordRun(path);
-    await expect(replayRun(path, { system: "You help, briefly." })).rejects.toThrow(new ReplayDivergence(1, "the system prompt changed"));
+    await expect(replayRun(path, { system: "You help, briefly." })).rejects.toThrow(
+      new ReplayDivergence(1, "the system prompt changed"),
+    );
   });
 
   it("catches a tool that now returns different data", async () => {
     const path = join(mkdtempSync(join(tmpdir(), "handrail-")), "day-1.jsonl");
     await recordRun(path);
-    await expect(replayRun(path, { stock: { A: 7 } })).rejects.toThrow(/check_stock returned different data than the recording/);
+    await expect(replayRun(path, { stock: { A: 7 } })).rejects.toThrow(
+      /check_stock returned different data than the recording/,
+    );
   });
 });

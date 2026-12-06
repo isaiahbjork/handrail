@@ -88,10 +88,18 @@ export class SampleData {
   readonly orders: OrderLine[];
 
   constructor(dir: string) {
-    if (!existsSync(join(dir, "suppliers.csv"))) throw new Error(`No suppliers.csv in ${dir}. Is this the fixtures folder?`);
+    if (!existsSync(join(dir, "suppliers.csv")))
+      throw new Error(`No suppliers.csv in ${dir}. Is this the fixtures folder?`);
     this.dir = dir;
-    this.suppliers = this.csv("suppliers.csv").map((r) => ({ ...(r as unknown as Supplier), transit_days: num(r.transit_days) }));
-    this.orders = this.csv("orders.csv").map((r) => ({ ...(r as unknown as OrderLine), line: num(r.line), qty: num(r.qty) }));
+    this.suppliers = this.csv("suppliers.csv").map((r) => ({
+      ...(r as unknown as Supplier),
+      transit_days: num(r.transit_days),
+    }));
+    this.orders = this.csv("orders.csv").map((r) => ({
+      ...(r as unknown as OrderLine),
+      line: num(r.line),
+      qty: num(r.qty),
+    }));
   }
 
   private csv(file: string): Record<string, string>[] {
@@ -108,8 +116,16 @@ export class SampleData {
 
   lateLines(day: string): LateLine[] {
     const file = join("late-lines", `${day}.csv`);
-    if (!existsSync(join(this.dir, file))) throw new Error(`No late-lines export for ${day}. Days available: ${this.days()[0]} to ${this.days().at(-1)}.`);
-    return this.csv(file).map((r) => ({ ...(r as unknown as LateLine), line: num(r.line), qty_open: num(r.qty_open), days_late: num(r.days_late) }));
+    if (!existsSync(join(this.dir, file)))
+      throw new Error(
+        `No late-lines export for ${day}. Days available: ${this.days()[0]} to ${this.days().at(-1)}.`,
+      );
+    return this.csv(file).map((r) => ({
+      ...(r as unknown as LateLine),
+      line: num(r.line),
+      qty_open: num(r.qty_open),
+      days_late: num(r.days_late),
+    }));
   }
 
   supplier(id: string): Supplier {
@@ -140,7 +156,7 @@ export function isBusinessDay(iso: string): boolean {
 export function addBusinessDays(iso: string, n: number): string {
   const d = toDate(iso);
   const step = n >= 0 ? 1 : -1;
-  for (let left = Math.abs(n); left > 0; ) {
+  for (let left = Math.abs(n); left > 0;) {
     d.setUTCDate(d.getUTCDate() + step);
     if (isBusinessDay(toIso(d))) left--;
   }
@@ -171,6 +187,8 @@ export function zonedInstant(day: string, hhmm: string, timeZone: string): Date 
     minute: "2-digit",
   }).formatToParts(guess);
   const get = (t: string) => parts.find((p) => p.type === t)!.value;
-  const asIfUtc = Date.parse(`${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:00Z`);
+  const asIfUtc = Date.parse(
+    `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:00Z`,
+  );
   return new Date(guess.getTime() - (asIfUtc - guess.getTime()));
 }

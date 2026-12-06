@@ -72,11 +72,17 @@ export function consoleDay(ws: Workspace, day: string) {
   };
 }
 
-export function exportForConsole(ws: Workspace, out: string, meta: ConsoleMeta, evalReport: EvalReport): void {
+export function exportForConsole(
+  ws: Workspace,
+  out: string,
+  meta: ConsoleMeta,
+  evalReport: EvalReport,
+): void {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(join(out, "runs"), { recursive: true });
   const manifest = consoleManifest(ws, meta);
-  for (const d of manifest.days) writeFileSync(join(out, "runs", `${d.day}.json`), JSON.stringify(consoleDay(ws, d.day)));
+  for (const d of manifest.days)
+    writeFileSync(join(out, "runs", `${d.day}.json`), JSON.stringify(consoleDay(ws, d.day)));
   writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest));
   writeFileSync(join(out, "eval.json"), JSON.stringify(evalReport));
 }

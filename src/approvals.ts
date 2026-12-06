@@ -20,28 +20,38 @@ export type DecisionInput = Omit<Decision, "step">;
  * draft). Then the tool runs. The decision goes to the ledger, on the run that queued it, and to
  * the tape, so a replay makes the same decision.
  */
-export async function decide<App>(approvalId: string, input: DecisionInput, opts: DecideOptions<App>): Promise<Approval> {
+export async function decide<App>(
+  approvalId: string,
+  input: DecisionInput,
+  opts: DecideOptions<App>,
+): Promise<Approval> {
   const { ledger, app } = opts;
   const tape = opts.tape ?? noTape;
   const approval = ledger.approval(approvalId);
   const tool = opts.tools.find((t) => t.name === approval.tool);
-  if (!tool) throw new Error(`Approval ${approvalId} is for ${approval.tool}, which this agent no longer has.`);
+  if (!tool)
+    throw new Error(`Approval ${approvalId} is for ${approval.tool}, which this agent no longer has.`);
 
   const proposed = JSON.parse(approval.input) as Record<string, unknown>;
   const edits = input.action === "approve" ? (input.input ?? {}) : {};
   const locked = Object.keys(edits).filter((k) => !(tool.editable ?? []).includes(k));
   if (locked.length) {
-    const allowed = tool.editable?.length ? `; editable fields: ${tool.editable.join(", ")}` : "; it has no editable fields";
+    const allowed = tool.editable?.length
+      ? `; editable fields: ${tool.editable.join(", ")}`
+      : "; it has no editable fields";
     throw new Error(`${tool.name} does not allow editing ${locked.join(", ")}${allowed}.`);
   }
   const parsed = tool.input.safeParse({ ...proposed, ...edits });
-  if (!parsed.success) throw new Error(`The edited ${tool.name} input is invalid: ${formatIssues(parsed.error)}`);
+  if (!parsed.success)
+    throw new Error(`The edited ${tool.name} input is invalid: ${formatIssues(parsed.error)}`);
   const edited = JSON.stringify(parsed.data) !== JSON.stringify(tool.input.parse(proposed));
 
   if (!ledger.claimApproval(approvalId)) {
     const now = ledger.approval(approvalId);
     throw new Error(
-      now.status === "deciding" ? `Approval ${approvalId} is being decided by someone else.` : `Approval ${approvalId} was already ${now.status} by ${now.decided_by ?? "someone"}.`,
+      now.status === "deciding"
+        ? `Approval ${approvalId} is being decided by someone else.`
+        : `Approval ${approvalId} was already ${now.status} by ${now.decided_by ?? "someone"}.`,
     );
   }
 
@@ -63,13 +73,15 @@ export async function decide<App>(approvalId: string, input: DecisionInput, opts
     const ctx: ToolContext<App> = {
       app,
       runId: approval.run_id,
-      model: () => Promise.reject(new Error("Approved actions run without a model; do the model work before queueing.")),
+      model: () =>
+        Promise.reject(new Error("Approved actions run without a model; do the model work before queueing.")),
     };
     if (tool.check) {
       try {
         await tool.check(parsed.data, ctx);
       } catch (error) {
-        if (error instanceof ToolError) throw new Error(`Cannot approve: ${error.message} Reject it, or let the agent draft it again.`);
+        if (error instanceof ToolError)
+          throw new Error(`Cannot approve: ${error.message} Reject it, or let the agent draft it again.`);
         throw error;
       }
     }
@@ -85,7 +97,13 @@ export async function decide<App>(approvalId: string, input: DecisionInput, opts
     })) as { ok: unknown } | { error: string };
     if ("error" in outcome) throw new Error(`${tool.name} failed after approval: ${outcome.error}`);
 
-    ledger.decideApproval(approvalId, { status: "approved", finalInput: edited ? parsed.data : undefined, by: input.by, note: input.note, result: outcome.ok });
+    ledger.decideApproval(approvalId, {
+      status: "approved",
+      finalInput: edited ? parsed.data : undefined,
+      by: input.by,
+      note: input.note,
+      result: outcome.ok,
+    });
     ledger.addStep(approval.run_id, {
       kind: "decision",
       name: tool.name,

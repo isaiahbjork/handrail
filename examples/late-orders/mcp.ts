@@ -13,9 +13,18 @@ export function createOrdersServer(data: SampleData, store: Store, asOf: string)
   const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
   const isLate = (o: OrderLine) =>
-    o.promised < asOf && o.status !== "cancelled" && (!o.received || o.received >= asOf) && !(o.cancelled && o.cancelled < asOf);
+    o.promised < asOf &&
+    o.status !== "cancelled" &&
+    (!o.received || o.received >= asOf) &&
+    !(o.cancelled && o.cancelled < asOf);
   const statusAsOf = (o: OrderLine) =>
-    o.cancelled && o.cancelled < asOf ? "cancelled" : o.received && o.received < asOf ? "received" : isLate(o) ? "late" : "open";
+    o.cancelled && o.cancelled < asOf
+      ? "cancelled"
+      : o.received && o.received < asOf
+        ? "received"
+        : isLate(o)
+          ? "late"
+          : "open";
   const summary = (o: OrderLine) => ({
     line: lineKey(o),
     supplier: data.supplier(o.supplier_id).name,
@@ -28,7 +37,9 @@ export function createOrdersServer(data: SampleData, store: Store, asOf: string)
     status: statusAsOf(o),
     ...(isLate(o) ? { days_late: daysBetween(o.promised, asOf), supplier_update: store.describe(o) } : {}),
   });
-  const json = (value: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }] });
+  const json = (value: unknown) => ({
+    content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
+  });
 
   server.registerTool(
     "orders_search",
@@ -50,7 +61,9 @@ export function createOrdersServer(data: SampleData, store: Store, asOf: string)
         (o) =>
           (!q || `${o.po} ${o.sku} ${o.description}`.toLowerCase().includes(q)) &&
           (!customer || o.customer.toLowerCase().includes(customer.toLowerCase())) &&
-          (!supplier || data.supplier(o.supplier_id).name.toLowerCase().includes(supplier.toLowerCase()) || o.supplier_id === supplier.toUpperCase()) &&
+          (!supplier ||
+            data.supplier(o.supplier_id).name.toLowerCase().includes(supplier.toLowerCase()) ||
+            o.supplier_id === supplier.toUpperCase()) &&
           (!status || statusAsOf(o) === status),
       );
       return json({ as_of: asOf, total: rows.length, lines: rows.slice(0, limit).map(summary) });
@@ -66,9 +79,14 @@ export function createOrdersServer(data: SampleData, store: Store, asOf: string)
       annotations: readOnly,
     },
     async ({ customer }) => {
-      const matches = [...new Set(data.orders.map((o) => o.customer))].filter((c) => c.toLowerCase().includes(customer.toLowerCase()));
-      if (matches.length === 0) return { ...json({ error: `No customer matches "${customer}".` }), isError: true };
-      const late = data.orders.filter((o) => matches.includes(o.customer) && isLate(o)).sort((a, b) => a.promised.localeCompare(b.promised));
+      const matches = [...new Set(data.orders.map((o) => o.customer))].filter((c) =>
+        c.toLowerCase().includes(customer.toLowerCase()),
+      );
+      if (matches.length === 0)
+        return { ...json({ error: `No customer matches "${customer}".` }), isError: true };
+      const late = data.orders
+        .filter((o) => matches.includes(o.customer) && isLate(o))
+        .sort((a, b) => a.promised.localeCompare(b.promised));
       return json({ as_of: asOf, customers: matches, late_lines: late.map(summary) });
     },
   );
@@ -77,8 +95,14 @@ export function createOrdersServer(data: SampleData, store: Store, asOf: string)
     "orders_line_history",
     {
       title: "History of one PO line",
-      description: "Everything known about one purchase-order line: dates, follow-ups sent, supplier replies recorded (with the quoted sentence) and flags.",
-      inputSchema: { line: z.string().regex(/^PO-\d+\/\d+$/).describe("PO and line, e.g. PO-10412/2") },
+      description:
+        "Everything known about one purchase-order line: dates, follow-ups sent, supplier replies recorded (with the quoted sentence) and flags.",
+      inputSchema: {
+        line: z
+          .string()
+          .regex(/^PO-\d+\/\d+$/)
+          .describe("PO and line, e.g. PO-10412/2"),
+      },
       annotations: readOnly,
     },
     async ({ line }) => {
@@ -91,11 +115,19 @@ export function createOrdersServer(data: SampleData, store: Store, asOf: string)
         line: summary(order),
         ordered: order.ordered,
         received: order.received || null,
-        follow_ups: store.chases(at).filter((c) => c.day <= asOf).map((c) => ({ day: c.day, message_id: c.message_id })),
+        follow_ups: store
+          .chases(at)
+          .filter((c) => c.day <= asOf)
+          .map((c) => ({ day: c.day, message_id: c.message_id })),
         supplier_updates: store
           .events(at)
           .filter((e) => e.day <= asOf)
-          .map((e) => ({ day: e.day, status: store.describeEvent(e), quote: e.quote, message_id: e.message_id })),
+          .map((e) => ({
+            day: e.day,
+            status: store.describeEvent(e),
+            quote: e.quote,
+            message_id: e.message_id,
+          })),
         flags: store
           .flags()
           .filter((f) => f.po === po && f.line === Number(ln) && f.day <= asOf)

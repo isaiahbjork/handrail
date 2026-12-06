@@ -40,7 +40,11 @@ type ToolOutcome = { ok: unknown } | { error: string };
  * The loop: ask the model, run the tools it calls under their policies, repeat until it stops
  * or a cap is reached. Every step lands in the ledger before the next one starts.
  */
-export async function runAgent<App>(agent: Agent<App>, prompt: string, opts: RunOptions<App>): Promise<RunResult> {
+export async function runAgent<App>(
+  agent: Agent<App>,
+  prompt: string,
+  opts: RunOptions<App>,
+): Promise<RunResult> {
   const { ledger, app, label, mode } = opts;
   const tape = opts.tape ?? noTape;
   const budget = new Budget(opts.caps);
@@ -49,14 +53,22 @@ export async function runAgent<App>(agent: Agent<App>, prompt: string, opts: Run
   const runId = ledger.startRun({ agent: agent.name, label, mode, model: agent.model });
   const approvals: string[] = [];
 
-  async function callModel(req: ModelRequest, name: string, parentSeq: number | null): Promise<Anthropic.Message> {
+  async function callModel(
+    req: ModelRequest,
+    name: string,
+    parentSeq: number | null,
+  ): Promise<Anthropic.Message> {
     // A tool's own model calls count against the same caps, checked before each call.
     const over = parentSeq !== null ? budget.exceeded() : null;
     if (over) throw new ToolError(`Not calling ${req.model}: the run's ${over}.`);
     const { response, latencyMs } = await tape.model(req, () => opts.model.create(req));
     const u = response.usage;
     const usd = costOf(req.model, u);
-    const tokens = u.input_tokens + u.output_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0);
+    const tokens =
+      u.input_tokens +
+      u.output_tokens +
+      (u.cache_read_input_tokens ?? 0) +
+      (u.cache_creation_input_tokens ?? 0);
     budget.addModelCall(usd, tokens, { turn: parentSeq === null });
     ledger.addStep(runId, {
       kind: "model",
@@ -83,21 +95,34 @@ export async function runAgent<App>(agent: Agent<App>, prompt: string, opts: Run
       ledger.addStep(runId, { ...base, policy: tool?.policy ?? null, status, output: { error: message } });
       return { type: "tool_result", tool_use_id: use.id, is_error: true, content: message };
     };
-    const ok = (value: unknown): Anthropic.ToolResultBlockParam => ({ type: "tool_result", tool_use_id: use.id, content: JSON.stringify(value) });
+    const ok = (value: unknown): Anthropic.ToolResultBlockParam => ({
+      type: "tool_result",
+      tool_use_id: use.id,
+      content: JSON.stringify(value),
+    });
 
     if (!tool) return fail("error", `There is no tool named ${use.name}.`);
-    if (budget.toolCallsLeft() <= 0) return fail("refused", "The tool-call cap for this run is reached. Finish without further tool calls.");
+    if (budget.toolCallsLeft() <= 0)
+      return fail("refused", "The tool-call cap for this run is reached. Finish without further tool calls.");
     budget.addToolCall();
 
     const parsed = tool.input.safeParse(args);
-    if (!parsed.success) return fail("invalid", `Invalid input for ${tool.name}: ${formatIssues(parsed.error)}`);
+    if (!parsed.success)
+      return fail("invalid", `Invalid input for ${tool.name}: ${formatIssues(parsed.error)}`);
 
     if (tool.policy === "blocked") {
-      return fail("blocked", `${tool.name} is blocked by policy for this agent. Nothing was done; the attempt is logged.`);
+      return fail(
+        "blocked",
+        `${tool.name} is blocked by policy for this agent. Nothing was done; the attempt is logged.`,
+      );
     }
 
     if (tool.check) {
-      const checkCtx: ToolContext<App> = { app, runId, model: () => Promise.reject(new Error(`${tool.name}.check cannot call a model.`)) };
+      const checkCtx: ToolContext<App> = {
+        app,
+        runId,
+        model: () => Promise.reject(new Error(`${tool.name}.check cannot call a model.`)),
+      };
       try {
         await tool.check(parsed.data, checkCtx);
       } catch (error) {
@@ -107,7 +132,12 @@ export async function runAgent<App>(agent: Agent<App>, prompt: string, opts: Run
     }
 
     if (tool.policy === "needs_approval") {
-      const seq = ledger.addStep(runId, { ...base, input: parsed.data, policy: tool.policy, status: "queued" });
+      const seq = ledger.addStep(runId, {
+        ...base,
+        input: parsed.data,
+        policy: tool.policy,
+        status: "queued",
+      });
       const approvalId = ledger.createApproval({
         runId,
         step: seq,
@@ -119,13 +149,23 @@ export async function runAgent<App>(agent: Agent<App>, prompt: string, opts: Run
       approvals.push(approvalId);
       ledger.completeStep(runId, seq, { status: "queued", output: { approval: approvalId } });
       // No id in what the model sees: ids are random, and the conversation must replay byte for byte.
-      return ok({ status: "queued_for_approval", note: "Not done yet. A person will approve, edit or reject it." });
+      return ok({
+        status: "queued_for_approval",
+        note: "Not done yet. A person will approve, edit or reject it.",
+      });
     }
 
-    const seq = ledger.addStep(runId, { ...base, input: parsed.data, policy: tool.policy, status: "running" });
+    const seq = ledger.addStep(runId, {
+      ...base,
+      input: parsed.data,
+      policy: tool.policy,
+      status: "running",
+    });
     const ctx: ToolContext<App> = { app, runId, model: (req, name) => callModel(req, name, seq) };
     const started = performance.now();
-    const outcome = (await tape.tool(tool.name, parsed.data, () => runTool(tool, parsed.data, ctx))) as ToolOutcome;
+    const outcome = (await tape.tool(tool.name, parsed.data, () =>
+      runTool(tool, parsed.data, ctx),
+    )) as ToolOutcome;
     const latency = Math.round(performance.now() - started);
     if ("error" in outcome) {
       ledger.completeStep(runId, seq, { status: "error", output: outcome, latency_ms: latency });
@@ -136,7 +176,9 @@ export async function runAgent<App>(agent: Agent<App>, prompt: string, opts: Run
   }
 
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: prompt }];
-  const system: Anthropic.TextBlockParam[] = [{ type: "text", text: agent.system, cache_control: { type: "ephemeral" } }];
+  const system: Anthropic.TextBlockParam[] = [
+    { type: "text", text: agent.system, cache_control: { type: "ephemeral" } },
+  ];
 
   try {
     for (;;) {
@@ -160,14 +202,26 @@ export async function runAgent<App>(agent: Agent<App>, prompt: string, opts: Run
 
       if (response.stop_reason === "refusal") {
         const why = response.stop_details?.category ?? "no category given";
-        return { run: ledger.finishRun(runId, { status: "refused", stopReason: `model declined (${why})` }), approvals };
+        return {
+          run: ledger.finishRun(runId, { status: "refused", stopReason: `model declined (${why})` }),
+          approvals,
+        };
       }
       if (response.stop_reason === "max_tokens") {
-        return { run: ledger.finishRun(runId, { status: "failed", stopReason: "response hit max_tokens; raise maxTokens" }), approvals };
+        return {
+          run: ledger.finishRun(runId, {
+            status: "failed",
+            stopReason: "response hit max_tokens; raise maxTokens",
+          }),
+          approvals,
+        };
       }
       const uses = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
       if (uses.length === 0) {
-        return { run: ledger.finishRun(runId, { status: "completed", summary: textOf(response) }), approvals };
+        return {
+          run: ledger.finishRun(runId, { status: "completed", summary: textOf(response) }),
+          approvals,
+        };
       }
 
       // Sequential on purpose: tool order is part of what a replay checks.
@@ -176,7 +230,10 @@ export async function runAgent<App>(agent: Agent<App>, prompt: string, opts: Run
       messages.push({ role: "user", content: results });
 
       if (results.every((r) => r.is_error && String(r.content).startsWith("The tool-call cap"))) {
-        return { run: ledger.finishRun(runId, { status: "stopped", stopReason: "tool-call cap reached" }), approvals };
+        return {
+          run: ledger.finishRun(runId, { status: "stopped", stopReason: "tool-call cap reached" }),
+          approvals,
+        };
       }
     }
   } catch (error) {
@@ -204,6 +261,8 @@ function textOf(response: Anthropic.Message): string {
 
 function summarize(response: Anthropic.Message): { text?: string; tool_calls?: string[] } {
   const text = textOf(response);
-  const calls = response.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use").map((b) => b.name);
+  const calls = response.content
+    .filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use")
+    .map((b) => b.name);
   return { ...(text ? { text } : {}), ...(calls.length ? { tool_calls: calls } : {}) };
 }

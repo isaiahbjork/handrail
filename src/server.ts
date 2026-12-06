@@ -46,18 +46,25 @@ export function createApp(opts: ServerOptions): { app: Hono; token: string } {
   app.use("*", async (c, next) => {
     // The node adapter builds the URL from the Host header, so this rejects rebound hostnames.
     const host = new URL(c.req.url).hostname;
-    if (!["127.0.0.1", "localhost", "[::1]"].includes(host)) return c.json({ error: "This server only answers on localhost." }, 403);
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(host))
+      return c.json({ error: "This server only answers on localhost." }, 403);
     return next();
   });
   for (const path of ["/api/*", "/data/*", "/mcp"]) {
-    app.use(path, async (c, next) => (authorized(c) ? next() : c.json({ error: "Missing or wrong bearer token." }, 401)));
+    app.use(path, async (c, next) =>
+      authorized(c) ? next() : c.json({ error: "Missing or wrong bearer token." }, 401),
+    );
   }
 
   app.get("/api/runs", (c) => c.json(opts.ledger.runs()));
   app.get("/api/runs/:id", (c) => {
     const id = c.req.param("id");
     if (!opts.ledger.runs().some((r) => r.id === id)) return c.json({ error: `No run ${id}.` }, 404);
-    return c.json({ run: opts.ledger.run(id), steps: opts.ledger.steps(id), approvals: opts.ledger.approvals({ runId: id }) });
+    return c.json({
+      run: opts.ledger.run(id),
+      steps: opts.ledger.steps(id),
+      approvals: opts.ledger.approvals({ runId: id }),
+    });
   });
   app.get("/api/approvals", (c) => {
     const status = c.req.query("status") as Approval["status"] | undefined;
@@ -90,7 +97,11 @@ export function createApp(opts: ServerOptions): { app: Hono; token: string } {
   return { app, token };
 }
 
-export function startServer(opts: ServerOptions & { port: number }): { url: string; token: string; close(): void } {
+export function startServer(opts: ServerOptions & { port: number }): {
+  url: string;
+  token: string;
+  close(): void;
+} {
   const { app, token } = createApp(opts);
   const server = serve({ fetch: app.fetch, port: opts.port, hostname: "127.0.0.1" });
   return { url: `http://127.0.0.1:${opts.port}`, token, close: () => server.close() };

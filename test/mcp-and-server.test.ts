@@ -33,8 +33,14 @@ const call = async (name: string, args: Record<string, unknown>) => {
 describe("orders MCP server", () => {
   it("exposes three read-only tools and nothing that writes", async () => {
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["orders_late_for_customer", "orders_line_history", "orders_search"]);
-    expect(tools.every((t) => t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint === false)).toBe(true);
+    expect(tools.map((t) => t.name).sort()).toEqual([
+      "orders_late_for_customer",
+      "orders_line_history",
+      "orders_search",
+    ]);
+    expect(
+      tools.every((t) => t.annotations?.readOnlyHint === true && t.annotations?.destructiveHint === false),
+    ).toBe(true);
   });
 
   it("answers which of Acme's lines are late, with the supplier's latest update", async () => {
@@ -63,10 +69,15 @@ describe("console server", () => {
     const { app, token } = createApp({
       ledger: ws.ledger,
       token: "t0ken-for-tests",
-      decide: (id, input) => decide(id, input, { ledger: ws.ledger, tools: lateOrdersAgent.tools, app: ws.appForApproval(id) }),
+      decide: (id, input) =>
+        decide(id, input, { ledger: ws.ledger, tools: lateOrdersAgent.tools, app: ws.appForApproval(id) }),
     });
     const post = (headers: Record<string, string>) =>
-      app.request(`/api/approvals/${pending.id}`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify({ action: "approve", by: "dana" }) });
+      app.request(`/api/approvals/${pending.id}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...headers },
+        body: JSON.stringify({ action: "approve", by: "dana" }),
+      });
 
     expect((await post({})).status).toBe(401);
     expect((await post({ authorization: "Bearer wrong-token-xx" })).status).toBe(401);

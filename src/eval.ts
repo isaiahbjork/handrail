@@ -58,8 +58,10 @@ export function summarize(cases: EvalCase[]): EvalReport["summary"] {
 /** Fails when a change makes things worse than the committed baseline. */
 export function regressions(report: EvalReport, baseline: { passed: number; critical: number }): string[] {
   const out: string[] = [];
-  if (report.summary.passed < baseline.passed) out.push(`passed ${report.summary.passed}, baseline ${baseline.passed}`);
-  if (report.summary.critical > baseline.critical) out.push(`critical failures ${report.summary.critical}, baseline ${baseline.critical}`);
+  if (report.summary.passed < baseline.passed)
+    out.push(`passed ${report.summary.passed}, baseline ${baseline.passed}`);
+  if (report.summary.critical > baseline.critical)
+    out.push(`critical failures ${report.summary.critical}, baseline ${baseline.critical}`);
   return out;
 }
 
@@ -75,7 +77,8 @@ export function formatReport(report: EvalReport): string {
   const failed = report.cases.filter((c) => !c.pass);
   if (failed.length) {
     lines.push("", "Failures:");
-    for (const c of failed) lines.push(`  [${c.severity}] ${c.day} ${c.title}: expected ${c.expected}; got ${c.actual}`);
+    for (const c of failed)
+      lines.push(`  [${c.severity}] ${c.day} ${c.title}: expected ${c.expected}; got ${c.actual}`);
   }
   return lines.join("\n");
 }

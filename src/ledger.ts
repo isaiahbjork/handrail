@@ -147,7 +147,10 @@ export class Ledger {
   readonly db: Database.Database;
   private readonly now: () => Date;
 
-  constructor(path: string, { now = () => new Date(), readonly = false }: { now?: () => Date; readonly?: boolean } = {}) {
+  constructor(
+    path: string,
+    { now = () => new Date(), readonly = false }: { now?: () => Date; readonly?: boolean } = {},
+  ) {
     if (path !== ":memory:" && !readonly) mkdirSync(dirname(path), { recursive: true });
     this.db = new Database(path, { readonly, fileMustExist: readonly });
     this.now = now;
@@ -164,13 +167,17 @@ export class Ledger {
   startRun(run: { agent: string; label: string; mode: string; model: string }): string {
     const runId = id("run");
     this.db
-      .prepare(`insert into runs (id, agent, label, mode, model, started_at, status) values (?, ?, ?, ?, ?, ?, 'running')`)
+      .prepare(
+        `insert into runs (id, agent, label, mode, model, started_at, status) values (?, ?, ?, ?, ?, ?, 'running')`,
+      )
       .run(runId, run.agent, run.label, run.mode, run.model, this.stamp());
     return runId;
   }
 
   addStep(runId: string, step: NewStep): number {
-    const { seq } = this.db.prepare(`select coalesce(max(seq), 0) + 1 as seq from steps where run_id = ?`).get(runId) as { seq: number };
+    const { seq } = this.db
+      .prepare(`select coalesce(max(seq), 0) + 1 as seq from steps where run_id = ?`)
+      .get(runId) as { seq: number };
     this.db
       .prepare(
         `insert into steps (run_id, seq, at, kind, name, policy, status, reason, input, output, model, latency_ms,
@@ -202,14 +209,21 @@ export class Ledger {
   }
 
   /** Fills in a step that was opened before its work finished (a tool call that makes its own model calls). */
-  completeStep(runId: string, seq: number, end: { status: string; output?: unknown; latency_ms?: number }): void {
+  completeStep(
+    runId: string,
+    seq: number,
+    end: { status: string; output?: unknown; latency_ms?: number },
+  ): void {
     this.db
       .prepare(`update steps set status = ?, output = ?, latency_ms = ? where run_id = ? and seq = ?`)
       .run(end.status, json(end.output), end.latency_ms ?? null, runId, seq);
   }
 
   /** Closes a run and rolls its steps up into the run's totals. */
-  finishRun(runId: string, end: { status: Exclude<RunStatus, "running">; stopReason?: string; summary?: string }): Run {
+  finishRun(
+    runId: string,
+    end: { status: Exclude<RunStatus, "running">; stopReason?: string; summary?: string },
+  ): Run {
     this.db
       .prepare(
         `update runs set
@@ -223,29 +237,57 @@ export class Ledger {
            turns = (select count(*) from steps where run_id = @id and kind = 'model' and parent_seq is null)
          where id = @id`,
       )
-      .run({ id: runId, ended_at: this.stamp(), status: end.status, stop_reason: end.stopReason ?? null, summary: end.summary ?? null });
+      .run({
+        id: runId,
+        ended_at: this.stamp(),
+        status: end.status,
+        stop_reason: end.stopReason ?? null,
+        summary: end.summary ?? null,
+      });
     return this.run(runId);
   }
 
-  createApproval(a: { runId: string; step: number; tool: string; input: unknown; preview: unknown; reason: string }): string {
+  createApproval(a: {
+    runId: string;
+    step: number;
+    tool: string;
+    input: unknown;
+    preview: unknown;
+    reason: string;
+  }): string {
     const approvalId = id("apr");
     this.db
       .prepare(
         `insert into approvals (id, run_id, step, tool, input, preview, reason, status, created_at)
          values (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
       )
-      .run(approvalId, a.runId, a.step, a.tool, JSON.stringify(a.input), json(a.preview), a.reason, this.stamp());
+      .run(
+        approvalId,
+        a.runId,
+        a.step,
+        a.tool,
+        JSON.stringify(a.input),
+        json(a.preview),
+        a.reason,
+        this.stamp(),
+      );
     return approvalId;
   }
 
   /** Atomically moves a pending approval to "deciding". False if someone else got there first. */
   claimApproval(approvalId: string): boolean {
-    return this.db.prepare(`update approvals set status = 'deciding' where id = ? and status = 'pending'`).run(approvalId).changes === 1;
+    return (
+      this.db
+        .prepare(`update approvals set status = 'deciding' where id = ? and status = 'pending'`)
+        .run(approvalId).changes === 1
+    );
   }
 
   /** Puts a claimed approval back to pending, when its check or its tool failed. */
   releaseApproval(approvalId: string): void {
-    this.db.prepare(`update approvals set status = 'pending' where id = ? and status = 'deciding'`).run(approvalId);
+    this.db
+      .prepare(`update approvals set status = 'pending' where id = ? and status = 'deciding'`)
+      .run(approvalId);
   }
 
   /** Records the decision on a claimed approval. */
@@ -258,7 +300,15 @@ export class Ledger {
         `update approvals set status = ?, final_input = ?, decided_by = ?, decided_at = ?, note = ?, result = ?
          where id = ? and status = 'deciding'`,
       )
-      .run(d.status, json(d.finalInput), d.by, this.stamp(), d.note ?? null, json(d.result), approvalId).changes;
+      .run(
+        d.status,
+        json(d.finalInput),
+        d.by,
+        this.stamp(),
+        d.note ?? null,
+        json(d.result),
+        approvalId,
+      ).changes;
     if (changed !== 1) throw new Error(`Approval ${approvalId} was not claimed for a decision.`);
   }
 
@@ -281,7 +331,8 @@ export class Ledger {
   }
 
   approval(approvalId: string): Approval {
-    const row = this.db.prepare(`select * from approvals where id = ?`).get(approvalId) as Approval | undefined;
+    const row = this.db.prepare(`select * from approvals where id = ?`).get(approvalId) as
+      Approval | undefined;
     if (!row) throw new Error(`No approval with id ${approvalId}.`);
     return row;
   }

@@ -1,7 +1,13 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { addBusinessDays, businessDaysBetween, parseCsv, SampleData, zonedInstant } from "../examples/late-orders/data.ts";
+import {
+  addBusinessDays,
+  businessDaysBetween,
+  parseCsv,
+  SampleData,
+  zonedInstant,
+} from "../examples/late-orders/data.ts";
 import { FIXTURES } from "../examples/late-orders/day.ts";
 import { appendBeforeSignOff } from "../examples/late-orders/day.ts";
 import { loadGolden } from "../examples/late-orders/eval.ts";
@@ -26,8 +32,12 @@ describe("business days", () => {
   });
 
   it("finds 07:00 in New York on both sides of the DST change", () => {
-    expect(zonedInstant("2026-10-30", "07:00", "America/New_York").toISOString()).toBe("2026-10-30T11:00:00.000Z");
-    expect(zonedInstant("2026-11-02", "07:00", "America/New_York").toISOString()).toBe("2026-11-02T12:00:00.000Z");
+    expect(zonedInstant("2026-10-30", "07:00", "America/New_York").toISOString()).toBe(
+      "2026-10-30T11:00:00.000Z",
+    );
+    expect(zonedInstant("2026-11-02", "07:00", "America/New_York").toISOString()).toBe(
+      "2026-11-02T12:00:00.000Z",
+    );
   });
 });
 
@@ -42,17 +52,25 @@ describe("reader checks", () => {
 
   it("rejects dates that cannot be right for the email they came from", () => {
     expect(dateProblems({ kind: "date", ship_date: "2026-11-11" }, "2026-11-05")).toEqual([]);
-    expect(dateProblems({ kind: "date", ship_date: "2026-11-01" }, "2026-11-05")[0]).toMatch(/before the email/);
+    expect(dateProblems({ kind: "date", ship_date: "2026-11-01" }, "2026-11-05")[0]).toMatch(
+      /before the email/,
+    );
     expect(dateProblems({ kind: "date", ship_date: "2027-11-05" }, "2026-11-05")[0]).toMatch(/180 days/);
-    expect(dateProblems({ kind: "shipped", ship_date: "2026-11-09" }, "2026-11-05")[0]).toMatch(/cannot be after/);
-    expect(dateProblems({ kind: "window", window_start: "2026-11-13", window_end: "2026-11-09" }, "2026-11-05")[0]).toMatch(/after window_end/);
+    expect(dateProblems({ kind: "shipped", ship_date: "2026-11-09" }, "2026-11-05")[0]).toMatch(
+      /cannot be after/,
+    );
+    expect(
+      dateProblems({ kind: "window", window_start: "2026-11-13", window_end: "2026-11-09" }, "2026-11-05")[0],
+    ).toMatch(/after window_end/);
     expect(dateProblems({ kind: "date", ship_date: "11/11" }, "2026-11-05")[0]).toMatch(/YYYY-MM-DD/);
   });
 });
 
 describe("approver edits", () => {
   it("go in before the sign-off", () => {
-    expect(appendBeforeSignOff("Hi,\n\nDates please.\n\nThanks,\nDana", "Tracking too.")).toBe("Hi,\n\nDates please.\n\nTracking too.\n\nThanks,\nDana");
+    expect(appendBeforeSignOff("Hi,\n\nDates please.\n\nThanks,\nDana", "Tracking too.")).toBe(
+      "Hi,\n\nDates please.\n\nTracking too.\n\nThanks,\nDana",
+    );
   });
 });
 
@@ -65,10 +83,18 @@ describe("sample data integrity", () => {
     expect(days).toHaveLength(30);
     for (const day of days) {
       const expected = data.orders
-        .filter((o) => o.promised < day && (!o.received || o.received >= day) && (!o.cancelled || o.cancelled >= day))
+        .filter(
+          (o) =>
+            o.promised < day && (!o.received || o.received >= day) && (!o.cancelled || o.cancelled >= day),
+        )
         .map((o) => `${o.po}/${o.line}`)
         .sort();
-      expect(data.lateLines(day).map((l) => `${l.po}/${l.line}`).sort()).toEqual(expected);
+      expect(
+        data
+          .lateLines(day)
+          .map((l) => `${l.po}/${l.line}`)
+          .sort(),
+      ).toEqual(expected);
     }
   });
 

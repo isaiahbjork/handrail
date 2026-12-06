@@ -11,10 +11,12 @@ async function get<T>(path: string, fresh = false): Promise<T> {
     const token = serverToken();
     cache.set(
       path,
-      fetch(`${base}/${path}`, token ? { headers: { authorization: `Bearer ${token}` } } : undefined).then((r) => {
-        if (!r.ok) throw new Error(`${path}: ${r.status} ${r.statusText}`);
-        return r.json();
-      }),
+      fetch(`${base}/${path}`, token ? { headers: { authorization: `Bearer ${token}` } } : undefined).then(
+        (r) => {
+          if (!r.ok) throw new Error(`${path}: ${r.status} ${r.statusText}`);
+          return r.json();
+        },
+      ),
     );
   }
   return cache.get(path) as Promise<T>;
@@ -69,7 +71,12 @@ export async function sendDecision(id: string, d: DecisionRequest, token: string
   const r = await fetch(`./api/approvals/${id}`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-    body: JSON.stringify({ action: d.action, note: d.note, by: d.by, ...(d.body ? { input: { body: d.body } } : {}) }),
+    body: JSON.stringify({
+      action: d.action,
+      note: d.note,
+      by: d.by,
+      ...(d.body ? { input: { body: d.body } } : {}),
+    }),
   });
   const json = (await r.json()) as Approval & { error?: string };
   if (!r.ok) throw new Error(json.error ?? `HTTP ${r.status}`);

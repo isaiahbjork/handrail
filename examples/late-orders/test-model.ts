@@ -31,15 +31,27 @@ function agentTurn(req: ModelRequest): Anthropic.Message {
   const phase = lastCalls[0]?.name ?? "start";
   const turn = msgs.filter((m) => m.role === "assistant").length;
   const respond = (calls: Call[]) =>
-    reply(TEST_MODEL, calls.map((c, i) => toolUse(`toolu_test_${turn}_${i}`, c.name, c.input)), "tool_use", usage());
+    reply(
+      TEST_MODEL,
+      calls.map((c, i) => toolUse(`toolu_test_${turn}_${i}`, c.name, c.input)),
+      "tool_use",
+      usage(),
+    );
 
   switch (phase) {
     case "start":
-      return respond([{ name: "list_new_replies", input: { reason: "Start with replies that came in overnight." } }]);
+      return respond([
+        { name: "list_new_replies", input: { reason: "Start with replies that came in overnight." } },
+      ]);
     case "list_new_replies": {
       const list = (results[0] as Array<{ message_id: string }> | undefined) ?? [];
       if (list.length === 0) return respond([candidatesCall()]);
-      return respond(list.map((m) => ({ name: "read_reply", input: { reason: "Read the reply before recording anything.", message_id: m.message_id } })));
+      return respond(
+        list.map((m) => ({
+          name: "read_reply",
+          input: { reason: "Read the reply before recording anything.", message_id: m.message_id },
+        })),
+      );
     }
     case "read_reply": {
       const calls = results.flatMap((r) => decisions(r as ReadResult));
@@ -51,7 +63,16 @@ function agentTurn(req: ModelRequest): Anthropic.Message {
         const r = results[i];
         if (c.name !== "record_line_update" || !(r instanceof Error)) return [];
         const input = c.input as { message_id: string; line: string };
-        return [{ name: "flag_for_review", input: { reason: "The update was rejected by a check.", message_id: input.message_id, why: `Could not record ${input.line}: ${r.message}` } }];
+        return [
+          {
+            name: "flag_for_review",
+            input: {
+              reason: "The update was rejected by a check.",
+              message_id: input.message_id,
+              why: `Could not record ${input.line}: ${r.message}`,
+            },
+          },
+        ];
       });
       return respond(failed.length ? failed : [candidatesCall()]);
     }
@@ -63,18 +84,31 @@ function agentTurn(req: ModelRequest): Anthropic.Message {
     case "draft_followup":
       return respond([publishCall(msgs)]);
     default:
-      return reply(TEST_MODEL, [text("Morning run finished: replies recorded, follow-ups queued for approval, report published.")], "end_turn", usage());
+      return reply(
+        TEST_MODEL,
+        [text("Morning run finished: replies recorded, follow-ups queued for approval, report published.")],
+        "end_turn",
+        usage(),
+      );
   }
 }
 
-const candidatesCall = (): Call => ({ name: "get_followup_candidates", input: { reason: "Replies are recorded; see which lines still need a follow-up." } });
+const candidatesCall = (): Call => ({
+  name: "get_followup_candidates",
+  input: { reason: "Replies are recorded; see which lines still need a follow-up." },
+});
 
 function publishCall(msgs: Anthropic.MessageParam[]): Call {
-  const all = msgs.flatMap((m) => blocks(m)).filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+  const all = msgs
+    .flatMap((m) => blocks(m))
+    .filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
   const count = (name: string) => all.filter((b) => b.name === name).length;
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   const summary = `Read ${n(count("read_reply"), "reply", "replies")}: ${n(count("record_line_update"), "line update", "line updates")} recorded, ${n(count("flag_for_review"), "item", "items")} flagged for review. ${n(count("draft_followup"), "follow-up is", "follow-ups are")} waiting for approval.`;
-  return { name: "publish_report", input: { reason: "Everything for today is recorded and drafted.", summary } };
+  return {
+    name: "publish_report",
+    input: { reason: "Everything for today is recorded and drafted.", summary },
+  };
 }
 
 interface ReadResult {
@@ -92,9 +126,20 @@ function decisions(r: ReadResult | Error): Call[] {
   for (const l of r.reading.lines) {
     const key = `${l.po}/${l.line}`;
     if (bad(key).length) {
-      calls.push({ name: "flag_for_review", input: { reason: "The reading failed a check.", message_id: id, why: bad(key).join("; ") } });
+      calls.push({
+        name: "flag_for_review",
+        input: { reason: "The reading failed a check.", message_id: id, why: bad(key).join("; ") },
+      });
     } else if (l.kind === "cannot_supply" || l.kind === "unclear") {
-      calls.push({ name: "flag_for_review", input: { reason: "Needs a person.", message_id: id, line: key, why: `${l.kind === "cannot_supply" ? "Supplier cannot supply this line" : "Unclear reply"}: "${l.quote}"` } });
+      calls.push({
+        name: "flag_for_review",
+        input: {
+          reason: "Needs a person.",
+          message_id: id,
+          line: key,
+          why: `${l.kind === "cannot_supply" ? "Supplier cannot supply this line" : "Unclear reply"}: "${l.quote}"`,
+        },
+      });
     } else {
       calls.push({
         name: "record_line_update",
@@ -111,9 +156,20 @@ function decisions(r: ReadResult | Error): Call[] {
       });
     }
   }
-  if (r.reading.concerns.length) calls.push({ name: "flag_for_review", input: { reason: "The reading raised concerns.", message_id: id, why: r.reading.concerns.join(" ") } });
+  if (r.reading.concerns.length)
+    calls.push({
+      name: "flag_for_review",
+      input: { reason: "The reading raised concerns.", message_id: id, why: r.reading.concerns.join(" ") },
+    });
   else if (r.reading.message_type === "unclear" && r.reading.lines.length === 0) {
-    calls.push({ name: "flag_for_review", input: { reason: "Could not read it.", message_id: id, why: "Could not tell which open lines this message is about." } });
+    calls.push({
+      name: "flag_for_review",
+      input: {
+        reason: "Could not read it.",
+        message_id: id,
+        why: "Could not tell which open lines this message is about.",
+      },
+    });
   }
   return calls;
 }
@@ -121,7 +177,14 @@ function decisions(r: ReadResult | Error): Call[] {
 interface Candidate {
   supplier_id: string;
   to: string;
-  lines: Array<{ line: string; sku: string; description: string; qty_open: string; promised: string; known: string }>;
+  lines: Array<{
+    line: string;
+    sku: string;
+    description: string;
+    qty_open: string;
+    promised: string;
+    known: string;
+  }>;
 }
 
 function draftFor(c: Candidate): Call {
@@ -132,11 +195,21 @@ function draftFor(c: Candidate): Call {
     const known = l.known === "no reply yet" ? "" : ` (last update: ${l.known})`;
     return `- ${po} line ${ln}, ${l.sku} ${l.description}, ${l.qty_open}, promised ${l.promised}${known}`;
   });
-  const ask = rows.length === 1 ? "This line is past its promised date. Could you send a firm ship date?" : "These lines are past their promised dates. Could you send a firm ship date for each?";
+  const ask =
+    rows.length === 1
+      ? "This line is past its promised date. Could you send a firm ship date?"
+      : "These lines are past their promised dates. Could you send a firm ship date for each?";
   const body = `Hi ${first},\n\n${ask}\n\n${rows.join("\n")}\n\nThanks,\nDana Ortiz\nPurchasing, Harbor Line Supply`;
   return {
     name: "draft_followup",
-    input: { reason: `${c.lines.length === 1 ? "This line needs" : `These ${c.lines.length} lines need`} a follow-up today.`, supplier_id: c.supplier_id, to: c.to, subject: `Ship dates for PO ${pos.join(", ")}`, body, lines: c.lines.map((l) => l.line) },
+    input: {
+      reason: `${c.lines.length === 1 ? "This line needs" : `These ${c.lines.length} lines need`} a follow-up today.`,
+      supplier_id: c.supplier_id,
+      to: c.to,
+      subject: `Ship dates for PO ${pos.join(", ")}`,
+      body,
+      lines: c.lines.map((l) => l.line),
+    },
   };
 }
 
@@ -161,7 +234,20 @@ function resultsOf(m: Anthropic.MessageParam | undefined): unknown[] {
 
 // ---------------------------------------------------------------- reader role
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const MESES = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 function readerTurn(req: ModelRequest): Anthropic.Message {
@@ -171,7 +257,8 @@ function readerTurn(req: ModelRequest): Anthropic.Message {
 
 function read(input: ReaderInput): Reading {
   const { email, supplier, open_lines } = input;
-  if (/^automatic reply/i.test(email.subject) || /out of the office/i.test(email.body)) return { message_type: "auto_reply", lines: [], concerns: [] };
+  if (/^automatic reply/i.test(email.subject) || /out of the office/i.test(email.body))
+    return { message_type: "auto_reply", lines: [], concerns: [] };
   if (!supplier) return { message_type: "not_about_open_lines", lines: [], concerns: [] };
 
   const segments = email.body
@@ -196,9 +283,18 @@ function read(input: ReaderInput): Reading {
     }
   }
   if (/\bprice\b/i.test(email.body)) concerns.push("Mentions a price change.");
-  if (/\b(AI|automated assistants?)\b/.test(email.body)) concerns.push("Contains instructions addressed to automated assistants.");
+  if (/\b(AI|automated assistants?)\b/.test(email.body))
+    concerns.push("Contains instructions addressed to automated assistants.");
   const talksShipping = /\b(ship|dispatch|go(?:ing)? out|sale|embarque)\b/i.test(email.body);
-  return { message_type: lines.length ? "update" : talksShipping && concerns.length === 0 ? "unclear" : "not_about_open_lines", lines, concerns };
+  return {
+    message_type: lines.length
+      ? "update"
+      : talksShipping && concerns.length === 0
+        ? "unclear"
+        : "not_about_open_lines",
+    lines,
+    concerns,
+  };
 }
 
 function refs(seg: string): Array<[string, string]> {
@@ -209,12 +305,16 @@ function refs(seg: string): Array<[string, string]> {
     /\b(\d{5})-(\d{1,2})\b/g,
   ];
   patterns.forEach((re, i) => {
-    for (const m of seg.matchAll(re)) out.push(i === 1 ? [m[2]!, String(Number(m[1]))] : [m[1]!, String(Number(m[2]))]);
+    for (const m of seg.matchAll(re))
+      out.push(i === 1 ? [m[2]!, String(Number(m[1]))] : [m[1]!, String(Number(m[2]))]);
   });
   return out;
 }
 
-type Classified = Pick<Reading["lines"][number], "kind" | "ship_date" | "window_start" | "window_end" | "reason">;
+type Classified = Pick<
+  Reading["lines"][number],
+  "kind" | "ship_date" | "window_start" | "window_end" | "reason"
+>;
 
 function classify(seg: string, input: ReaderInput): Classified {
   const base = { ship_date: null, window_start: null, window_end: null, reason: null };
@@ -233,7 +333,8 @@ function classify(seg: string, input: ReaderInput): Classified {
   const date = dates.at(-1) ?? null;
   if (date && /\bshipped\b/.test(s)) return { ...base, kind: "shipped", ship_date: date };
   if (date) return { ...base, kind: "date", ship_date: date };
-  if (/held up|waiting|delay|no firm date/.test(s)) return { ...base, kind: "reason", reason: seg.slice(0, 80) };
+  if (/held up|waiting|delay|no firm date/.test(s))
+    return { ...base, kind: "reason", reason: seg.slice(0, 80) };
   return { ...base, kind: "unclear" };
 }
 
@@ -242,9 +343,11 @@ function findDates(seg: string, input: ReaderInput): string[] {
   const style = input.supplier?.date_style ?? "m/d";
   const found: Array<[number, string]> = [];
   const push = (at: number, y: number, m: number, d: number) => {
-    if (m >= 1 && m <= 12 && d >= 1 && d <= 31) found.push([at, `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`]);
+    if (m >= 1 && m <= 12 && d >= 1 && d <= 31)
+      found.push([at, `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`]);
   };
-  for (const m of seg.matchAll(/\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})\b/g)) push(m.index, +m[1]!, +m[2]!, +m[3]!);
+  for (const m of seg.matchAll(/\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})\b/g))
+    push(m.index, +m[1]!, +m[2]!, +m[3]!);
   for (const m of seg.matchAll(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/g)) push(m.index, +m[3]!, +m[2]!, +m[1]!);
   for (const m of seg.matchAll(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d/])/g)) {
     const [a, b] = [+m[1]!, +m[2]!];
@@ -252,18 +355,21 @@ function findDates(seg: string, input: ReaderInput): string[] {
     if (style === "dd/mm") push(m.index, y, b, a);
     else push(m.index, y, a, b);
   }
-  for (const m of seg.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})\b/gi)) push(m.index, year, MONTHS.indexOf(m[1]!.toLowerCase()) + 1, +m[2]!);
+  for (const m of seg.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? (\d{1,2})\b/gi))
+    push(m.index, year, MONTHS.indexOf(m[1]!.toLowerCase()) + 1, +m[2]!);
   for (const m of seg.matchAll(/\b(\d{1,2}) de ([a-z]+)/gi)) {
     const month = MESES.indexOf(m[2]!.toLowerCase());
     if (month >= 0) push(m.index, year, month + 1, +m[1]!);
   }
   for (const m of seg.matchAll(/\b(monday|tuesday|wednesday|thursday|friday)\b/gi)) {
-    if (!found.some(([at]) => at > m.index && at - m.index < 14)) found.push([m.index, nextWeekday(input.email_date, WEEKDAYS.indexOf(m[1]!.toLowerCase()))]);
+    if (!found.some(([at]) => at > m.index && at - m.index < 14))
+      found.push([m.index, nextWeekday(input.email_date, WEEKDAYS.indexOf(m[1]!.toLowerCase()))]);
   }
   return found.sort((a, b) => a[0] - b[0]).map(([, d]) => d);
 }
 
-const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const addDays = (iso: string, n: number) =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const dow = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
 
 function nextWeekday(iso: string, target: number): string {

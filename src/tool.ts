@@ -63,11 +63,16 @@ export function toApiTool(tool: Tool<any, any>): Anthropic.Tool {
     required?: string[];
   };
   if ("reason" in (schema.properties ?? {})) {
-    throw new Error(`Tool "${tool.name}" declares its own "reason" field; that name is reserved for the ledger.`);
+    throw new Error(
+      `Tool "${tool.name}" declares its own "reason" field; that name is reserved for the ledger.`,
+    );
   }
   return {
     name: tool.name,
-    description: tool.policy === "needs_approval" ? `${tool.description} A person approves this before it takes effect.` : tool.description,
+    description:
+      tool.policy === "needs_approval"
+        ? `${tool.description} A person approves this before it takes effect.`
+        : tool.description,
     input_schema: {
       type: "object",
       properties: { reason: REASON, ...schema.properties },

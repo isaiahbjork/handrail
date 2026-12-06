@@ -10,14 +10,37 @@ export function Mark() {
   );
 }
 
-export const money = (n: number | null | undefined) => (n ? `$${n < 0.01 ? n.toFixed(4) : n.toFixed(3)}` : "$0");
+export const money = (n: number | null | undefined) =>
+  n ? `$${n < 0.01 ? n.toFixed(4) : n.toFixed(3)}` : "$0";
 export const num = (n: number | null | undefined) => (n ?? 0).toLocaleString("en-US");
-export const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-export const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
-export const longDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+export const shortDay = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+export const weekday = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" });
+export const longDay = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 
 /** Thirty mornings in a row. Height is how much the agent did that day. */
-export function DayStrip({ days, approvals, selected, onSelect }: { days: DaySummary[]; approvals: ApprovalSummary[]; selected: string; onSelect(day: string): void }) {
+export function DayStrip({
+  days,
+  approvals,
+  selected,
+  onSelect,
+}: {
+  days: DaySummary[];
+  approvals: ApprovalSummary[];
+  selected: string;
+  onSelect(day: string): void;
+}) {
   const work = (d: DaySummary) => d.updates + d.flags + approvals.filter((a) => a.day === d.day).length;
   const max = Math.max(1, ...days.map(work));
   const ref = useRef<HTMLDivElement>(null);
@@ -28,7 +51,13 @@ export function DayStrip({ days, approvals, selected, onSelect }: { days: DaySum
     if (el && box && box.scrollWidth > box.clientWidth) box.scrollLeft = el.offsetLeft - box.clientWidth / 2;
   }, [selected]);
   return (
-    <div className="strip" ref={ref} role="listbox" aria-label="Business day" aria-activedescendant={`day-${selected}`}>
+    <div
+      className="strip"
+      ref={ref}
+      role="listbox"
+      aria-label="Business day"
+      aria-activedescendant={`day-${selected}`}
+    >
       {days.map((d, i) => {
         const newMonth = i === 0 || days[i - 1]!.day.slice(5, 7) !== d.day.slice(5, 7);
         const waiting = approvals.some((a) => a.day === d.day && a.status === "pending");
@@ -56,7 +85,13 @@ export function DayStrip({ days, approvals, selected, onSelect }: { days: DaySum
   );
 }
 
-export function Chip({ tone = "plain", children }: { tone?: "plain" | "good" | "bad" | "warn" | "accent" | "muted"; children: ReactNode }) {
+export function Chip({
+  tone = "plain",
+  children,
+}: {
+  tone?: "plain" | "good" | "bad" | "warn" | "accent" | "muted";
+  children: ReactNode;
+}) {
   return <span className={`chip ${tone}`}>{children}</span>;
 }
 

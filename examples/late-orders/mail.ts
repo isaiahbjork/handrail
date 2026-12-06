@@ -64,7 +64,9 @@ export class MaildirMailbox implements Mailbox {
         existsSync(join(this.dir, sub))
           ? readdirSync(join(this.dir, sub))
               .filter((f) => !f.startsWith("."))
-              .map(async (f) => toInbound(await simpleParser(readFileSync(join(this.dir, sub, f))), `<${f}@maildir>`))
+              .map(async (f) =>
+                toInbound(await simpleParser(readFileSync(join(this.dir, sub, f))), `<${f}@maildir>`),
+              )
           : [],
       ),
     ).then((msgs) => msgs.sort((a, b) => a.date.getTime() - b.date.getTime() || a.id.localeCompare(b.id)));
@@ -126,7 +128,8 @@ export class ImapMailbox implements Mailbox {
   }
 
   list(before: Date): Promise<InboundMessage[]> {
-    if (this.cache?.before !== before.getTime()) this.cache = { before: before.getTime(), messages: this.fetch(before) };
+    if (this.cache?.before !== before.getTime())
+      this.cache = { before: before.getTime(), messages: this.fetch(before) };
     return this.cache.messages;
   }
 
@@ -145,7 +148,8 @@ export class ImapMailbox implements Mailbox {
       const out: InboundMessage[] = [];
       const query = { since: this.since, before, or: this.domains.map((d) => ({ from: `@${d}` })) };
       for await (const msg of client.fetch(query, { source: true, uid: true })) {
-        if (msg.source) out.push(toInbound(await simpleParser(msg.source), `<imap-${msg.uid}@${this.url.hostname}>`));
+        if (msg.source)
+          out.push(toInbound(await simpleParser(msg.source), `<imap-${msg.uid}@${this.url.hostname}>`));
       }
       return out.filter((m) => m.date < before).sort((a, b) => a.date.getTime() - b.date.getTime());
     } finally {

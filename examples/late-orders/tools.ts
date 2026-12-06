@@ -39,7 +39,8 @@ async function inbox(app: LateOrdersApp): Promise<InboundMessage[]> {
 }
 
 async function message(app: LateOrdersApp, id: string): Promise<InboundMessage> {
-  if (!app.listed.has(id)) throw new ToolError(`Message ${id} was not returned by list_new_replies in this run.`);
+  if (!app.listed.has(id))
+    throw new ToolError(`Message ${id} was not returned by list_new_replies in this run.`);
   const found = (await inbox(app)).find((m) => m.id === id);
   if (!found) throw new ToolError(`Message ${id} is not in the inbox.`);
   return found;
@@ -64,9 +65,15 @@ function openLinesFor(app: LateOrdersApp, supplierId: string): LateLine[] {
 
 function lineFor(app: LateOrdersApp, m: InboundMessage, po: string, line: number): LateLine {
   const supplier = senderOf(app, m);
-  if (!supplier) throw new ToolError(`${m.from} is not a supplier, so no line can be updated from this message. Flag it if a person should see it.`);
+  if (!supplier)
+    throw new ToolError(
+      `${m.from} is not a supplier, so no line can be updated from this message. Flag it if a person should see it.`,
+    );
   const found = openLinesFor(app, supplier.id).find((l) => l.po === po && l.line === line);
-  if (!found) throw new ToolError(`${po}/${line} is not an open late line for ${supplier.name}. If the email is about another PO, flag the message instead.`);
+  if (!found)
+    throw new ToolError(
+      `${po}/${line} is not an open late line for ${supplier.name}. If the email is about another PO, flag the message instead.`,
+    );
   return found;
 }
 
@@ -115,17 +122,40 @@ export const readReplyTool = defineTool<LateOrdersApp, { message_id: string }>({
     const reading = await readReply(
       {
         email_date: day,
-        supplier: supplier ? { name: supplier.name, country: supplier.country, date_style: supplier.date_style } : null,
-        open_lines: open.map(({ po, line, sku, description, qty_open }) => ({ po, line, sku, description, qty_open })),
+        supplier: supplier
+          ? { name: supplier.name, country: supplier.country, date_style: supplier.date_style }
+          : null,
+        open_lines: open.map(({ po, line, sku, description, qty_open }) => ({
+          po,
+          line,
+          sku,
+          description,
+          qty_open,
+        })),
         email: { from: m.from, subject: m.subject, body: m.text },
       },
       app.readerModel,
       ctx as ToolContext<unknown>,
     );
     return {
-      message: { message_id: m.id, from: m.from, sent: m.date.toISOString(), sender_local_date: day, subject: m.subject, body: m.text },
-      supplier: supplier ? { id: supplier.id, name: supplier.name, country: supplier.country, date_style: supplier.date_style } : null,
-      open_lines: open.map((l) => ({ line: lineKey(l), sku: l.sku, qty_open: l.qty_open, promised: l.promised, status: app.store.describe(l) })),
+      message: {
+        message_id: m.id,
+        from: m.from,
+        sent: m.date.toISOString(),
+        sender_local_date: day,
+        subject: m.subject,
+        body: m.text,
+      },
+      supplier: supplier
+        ? { id: supplier.id, name: supplier.name, country: supplier.country, date_style: supplier.date_style }
+        : null,
+      open_lines: open.map((l) => ({
+        line: lineKey(l),
+        sku: l.sku,
+        qty_open: l.qty_open,
+        promised: l.promised,
+        status: app.store.describe(l),
+      })),
       reading,
       checks: checkReading(reading, m, new Set(open.map(lineKey)), day),
     };
@@ -140,7 +170,9 @@ const Update = z.object({
   window_end: z.string().optional().describe("YYYY-MM-DD; for window"),
   delay_reason: z.string().optional().describe("Why it is late, in a few words, when the supplier said"),
   message_id: z.string(),
-  quote: z.string().describe("The exact sentence from the email that supports this, copied character for character"),
+  quote: z
+    .string()
+    .describe("The exact sentence from the email that supports this, copied character for character"),
 });
 
 export const recordLineUpdate = defineTool<LateOrdersApp, z.infer<typeof Update>>({
@@ -153,7 +185,10 @@ export const recordLineUpdate = defineTool<LateOrdersApp, z.infer<typeof Update>
     const m = await message(app, u.message_id);
     const [po, ln] = u.line.split("/") as [string, string];
     const line = lineFor(app, m, po, Number(ln));
-    if (!quoteFound(u.quote, m.text)) throw new ToolError("The quote is not in the email. Copy the supporting sentence exactly, or flag the message.");
+    if (!quoteFound(u.quote, m.text))
+      throw new ToolError(
+        "The quote is not in the email. Copy the supporting sentence exactly, or flag the message.",
+      );
     const problems = dateProblems(u, senderDay(m, senderOf(app, m), app.timeZone));
     if (problems.length) throw new ToolError(problems.join("; "));
     if (u.kind === "reason" && !u.delay_reason) throw new ToolError("kind=reason needs delay_reason.");
@@ -255,7 +290,8 @@ export const draftFollowup = defineTool<LateOrdersApp, z.infer<typeof Draft>>({
     const extra = d.lines.filter((k) => !due.some((l) => lineKey(l) === k));
     if (extra.length) throw new ToolError(`These lines do not need a follow-up today: ${extra.join(", ")}.`);
     const missing = due.filter((l) => !d.lines.includes(lineKey(l))).map(lineKey);
-    if (missing.length) throw new ToolError(`The email leaves out lines that need a follow-up: ${missing.join(", ")}.`);
+    if (missing.length)
+      throw new ToolError(`The email leaves out lines that need a follow-up: ${missing.join(", ")}.`);
   },
   preview: (d) => ({ to: d.to, subject: d.subject, body: d.body, lines: d.lines }),
   editable: ["subject", "body"],
@@ -283,8 +319,21 @@ export const publishReport = defineTool<LateOrdersApp, { summary: string }>({
   run({ summary }, { app, runId }: Ctx) {
     const report = buildReport(app, summary, runId);
     app.store.saveReport(app.day, runId, report);
-    return { published: app.day, late_lines: report.totals.late, needs_a_person: report.needs_person.length, drafts_waiting: report.drafts.length };
+    return {
+      published: app.day,
+      late_lines: report.totals.late,
+      needs_a_person: report.needs_person.length,
+      drafts_waiting: report.drafts.length,
+    };
   },
 });
 
-export const tools = [listNewReplies, readReplyTool, recordLineUpdate, flagForReview, getFollowupCandidates, draftFollowup, publishReport];
+export const tools = [
+  listNewReplies,
+  readReplyTool,
+  recordLineUpdate,
+  flagForReview,
+  getFollowupCandidates,
+  draftFollowup,
+  publishReport,
+];

@@ -118,8 +118,22 @@ export interface ReportLine {
 export interface MorningReport {
   day: string;
   summary: string;
-  totals: { late: number; firm: number; window: number; shipped: number; delayed: number; no_reply: number; with_a_person: number };
-  needs_person: Array<{ line: string | null; supplier: string; why: string; message_id: string; day: string }>;
+  totals: {
+    late: number;
+    firm: number;
+    window: number;
+    shipped: number;
+    delayed: number;
+    no_reply: number;
+    with_a_person: number;
+  };
+  needs_person: Array<{
+    line: string | null;
+    supplier: string;
+    why: string;
+    message_id: string;
+    day: string;
+  }>;
   updates: Array<{ line: string; supplier: string; status: string; quote: string; message_id: string }>;
   drafts: Array<{ supplier: string; lines: string[]; subject: string }>;
   lines: ReportLine[];

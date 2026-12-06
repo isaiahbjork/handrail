@@ -52,7 +52,9 @@ export function reply(
 }
 
 /** A test double that answers each request with the next scripted response. */
-export function scriptedModel(script: Array<Anthropic.Message | ((req: ModelRequest) => Anthropic.Message)>): Model & { requests: ModelRequest[] } {
+export function scriptedModel(
+  script: Array<Anthropic.Message | ((req: ModelRequest) => Anthropic.Message)>,
+): Model & { requests: ModelRequest[] } {
   const requests: ModelRequest[] = [];
   return {
     requests,

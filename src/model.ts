@@ -16,7 +16,9 @@ export function anthropicModel(client: Anthropic = new Anthropic()): Model {
 /** A model for replays: any request that reaches it means the tape did not have the answer. */
 export const noModel: Model = {
   create(req) {
-    return Promise.reject(new Error(`No model is attached to this run, but it asked ${req.model} for a response.`));
+    return Promise.reject(
+      new Error(`No model is attached to this run, but it asked ${req.model} for a response.`),
+    );
   },
 };
 
@@ -26,8 +28,11 @@ export function describeModelError(error: unknown): string {
     return "The Anthropic API rejected the key. Set ANTHROPIC_API_KEY in .env (replays, evals and the test model need no key).";
   }
   if (error instanceof Anthropic.NotFoundError) return `Unknown model or endpoint: ${error.message}`;
-  if (error instanceof Anthropic.RateLimitError) return "Rate limited by the Anthropic API after retries. Try again shortly.";
-  if (error instanceof Anthropic.APIConnectionError) return "Could not reach the Anthropic API (network error).";
-  if (error instanceof Anthropic.APIError) return `Anthropic API error ${error.status ?? ""}: ${error.message}`.trim();
+  if (error instanceof Anthropic.RateLimitError)
+    return "Rate limited by the Anthropic API after retries. Try again shortly.";
+  if (error instanceof Anthropic.APIConnectionError)
+    return "Could not reach the Anthropic API (network error).";
+  if (error instanceof Anthropic.APIError)
+    return `Anthropic API error ${error.status ?? ""}: ${error.message}`.trim();
   return error instanceof Error ? error.message : String(error);
 }

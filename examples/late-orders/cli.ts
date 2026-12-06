@@ -77,7 +77,9 @@ async function main(): Promise<number> {
       const ws = new Workspace(wsDir("live"));
       const day = need(arg, "run DAY");
       const r = await runDay(ws, day, { mode: "live", tapePath: join(ws.dir, "tapes", `${day}.jsonl`) });
-      console.log(`${day}: ${r.run.status}, ${r.approvals.length} drafts waiting, ${money(r.run.cost_usd)}. Approve with: npm run late-orders -- approvals --ws live`);
+      console.log(
+        `${day}: ${r.run.status}, ${r.approvals.length} drafts waiting, ${money(r.run.cost_usd)}. Approve with: npm run late-orders -- approvals --ws live`,
+      );
       return 0;
     }
     case "eval":
@@ -87,7 +89,9 @@ async function main(): Promise<number> {
     case "report": {
       const ws = new Workspace(wsDir(flags.ws ?? "sample"));
       const report = ws.store.report<MorningReport>(need(arg, "report DAY"));
-      console.log(report ? reportMarkdown(report) : `No report for ${arg} in workspace ${flags.ws ?? "sample"}.`);
+      console.log(
+        report ? reportMarkdown(report) : `No report for ${arg} in workspace ${flags.ws ?? "sample"}.`,
+      );
       return report ? 0 : 1;
     }
     case "approvals": {
@@ -96,7 +100,9 @@ async function main(): Promise<number> {
       if (!pending.length) console.log("Nothing waiting.");
       for (const a of pending) {
         const p = JSON.parse(a.preview ?? a.input) as { to: string; subject: string; body: string };
-        console.log(`\n${a.id}  ${a.tool}  (${ws.ledger.run(a.run_id).label})\nTo: ${p.to}\nSubject: ${p.subject}\n\n${p.body}\n`);
+        console.log(
+          `\n${a.id}  ${a.tool}  (${ws.ledger.run(a.run_id).label})\nTo: ${p.to}\nSubject: ${p.subject}\n\n${p.body}\n`,
+        );
       }
       return 0;
     }
@@ -107,7 +113,13 @@ async function main(): Promise<number> {
       const input = flags.body ? { body: readFileSync(flags.body, "utf8") } : undefined;
       const result = await decide(
         id,
-        command === "approve" ? { action: "approve", input, by: process.env.USER ?? "cli", note: flags.note } : { action: "reject", by: process.env.USER ?? "cli", note: need(flags.note, "reject ID --note TEXT") },
+        command === "approve"
+          ? { action: "approve", input, by: process.env.USER ?? "cli", note: flags.note }
+          : {
+              action: "reject",
+              by: process.env.USER ?? "cli",
+              note: need(flags.note, "reject ID --note TEXT"),
+            },
         { ledger: ws.ledger, tools: lateOrdersAgent.tools, app: ws.appForApproval(id) },
       );
       console.log(`${result.id}: ${result.status}${result.final_input ? " with edits" : ""}`);
@@ -125,7 +137,12 @@ async function main(): Promise<number> {
       const ws = new Workspace(wsDir(name));
       const report = await evaluate(ws, loadGolden(flags.golden), sourceOf(name));
       const out = flags.out ? resolve(flags.out) : join(ROOT, "console/public/data");
-      exportForConsole(ws, out, { source: name === "sample" ? "test-model" : "recorded", label: labelOf(name), live: false }, report);
+      exportForConsole(
+        ws,
+        out,
+        { source: name === "sample" ? "test-model" : "recorded", label: labelOf(name), live: false },
+        report,
+      );
       console.log(`Wrote ${out}`);
       return 0;
     }
@@ -137,7 +154,9 @@ async function main(): Promise<number> {
 
 async function runAll(mode: Mode, name: string): Promise<number> {
   if (mode === "record" && !process.env.ANTHROPIC_API_KEY) {
-    console.error('record needs ANTHROPIC_API_KEY (in .env or the environment). See "Live runs and recordings" in the README for what it costs.');
+    console.error(
+      'record needs ANTHROPIC_API_KEY (in .env or the environment). See "Live runs and recordings" in the README for what it costs.',
+    );
     return 1;
   }
   const ws = new Workspace(wsDir(name), { fresh: true });
@@ -148,9 +167,15 @@ async function runAll(mode: Mode, name: string): Promise<number> {
   for (const day of days) {
     // The last morning's drafts are left for a person, so the console opens on a live inbox.
     const tapes = mode === "record" ? RECORDINGS : join(ws.dir, "tapes");
-    const r = await runDay(ws, day, { mode, operator: day === days.at(-1) ? undefined : operator, tapePath: tapeFor(tapes, day) });
+    const r = await runDay(ws, day, {
+      mode,
+      operator: day === days.at(-1) ? undefined : operator,
+      tapePath: tapeFor(tapes, day),
+    });
     total += r.run.cost_usd;
-    console.log(`${day}  ${r.run.status.padEnd(9)} ${String(r.run.turns).padStart(2)} turns  ${String(r.run.tool_calls).padStart(3)} tool calls  ${String(r.approvals.length).padStart(2)} drafts  ${money(r.run.cost_usd)}`);
+    console.log(
+      `${day}  ${r.run.status.padEnd(9)} ${String(r.run.turns).padStart(2)} turns  ${String(r.run.tool_calls).padStart(3)} tool calls  ${String(r.approvals.length).padStart(2)} drafts  ${money(r.run.cost_usd)}`,
+    );
     if (r.run.status !== "completed") return 1;
     if (total > maxTotal) {
       console.error(`Stopped: total spend ${money(total)} passed HANDRAIL_RECORD_MAX_USD (${maxTotal}).`);
@@ -163,7 +188,11 @@ async function runAll(mode: Mode, name: string): Promise<number> {
 
 async function replay(through: string | undefined): Promise<number> {
   const dir = resolve(flags.tapes ?? RECORDINGS);
-  const taped = existsSync(dir) ? readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(f)).map((f) => f.slice(0, 10)) : [];
+  const taped = existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(f))
+        .map((f) => f.slice(0, 10))
+    : [];
   const days = taped.filter((d) => !through || d <= through).sort();
   if (days.length === 0) {
     console.error(
@@ -174,7 +203,9 @@ async function replay(through: string | undefined): Promise<number> {
   const ws = new Workspace(wsDir("replay"), { fresh: true });
   for (const day of days) {
     const r = await runDay(ws, day, { mode: "replay", tapePath: tapeFor(dir, day) });
-    console.log(`${day}  replayed exactly: ${r.run.turns} turns, ${r.run.tool_calls} tool calls, ${r.decided} decisions, recorded cost ${money(r.run.cost_usd)}`);
+    console.log(
+      `${day}  replayed exactly: ${r.run.turns} turns, ${r.run.tool_calls} tool calls, ${r.decided} decisions, recorded cost ${money(r.run.cost_usd)}`,
+    );
   }
   console.log();
   return show(days.at(-1)!, "replay");
@@ -187,14 +218,21 @@ function show(day: string, name: string): number {
     console.error(`No run for ${day} in workspace ${name}.`);
     return 1;
   }
-  console.log(`${day}  ${run.model}  ${run.status}  ${run.turns} turns  ${run.tool_calls} tool calls  ${money(run.cost_usd)}\n`);
+  console.log(
+    `${day}  ${run.model}  ${run.status}  ${run.turns} turns  ${run.tool_calls} tool calls  ${money(run.cost_usd)}\n`,
+  );
   for (const s of ws.ledger.steps(run.id)) {
     const nested = s.kind === "model" && s.parent_seq !== null;
-    const what = s.kind === "model" ? `${s.model} ${nested ? `(inside step ${s.parent_seq})` : s.status}` : `${s.name} ${s.status}`;
+    const what =
+      s.kind === "model"
+        ? `${s.model} ${nested ? `(inside step ${s.parent_seq})` : s.status}`
+        : `${s.name} ${s.status}`;
     const cost = s.cost_usd ? `  ${money(s.cost_usd)}` : "";
     const ms = s.latency_ms !== null ? `  ${s.latency_ms} ms` : "";
     const kind = nested ? "  model" : s.kind;
-    console.log(`${String(s.seq).padStart(3)}  ${kind.padEnd(8)} ${what}${ms}${cost}${s.reason ? `\n       ${s.reason}` : ""}${gist(s) ? `\n       > ${gist(s)}` : ""}`);
+    console.log(
+      `${String(s.seq).padStart(3)}  ${kind.padEnd(8)} ${what}${ms}${cost}${s.reason ? `\n       ${s.reason}` : ""}${gist(s) ? `\n       > ${gist(s)}` : ""}`,
+    );
   }
   if (run.summary) console.log(`\n${run.summary}`);
   return 0;
@@ -207,8 +245,10 @@ function gist(s: { name: string | null; input: string | null; output: string | n
   if ("error" in output) return String(output.error);
   if (s.name === "record_line_update") return `${String(output.recorded)}: ${String(output.status)}`;
   if (s.name === "flag_for_review") return `${String(input.line ?? "message")}: ${String(input.why)}`;
-  if (s.name === "draft_followup") return `to ${String(input.to)}: ${String(input.subject)} (${(input.lines as string[]).join(", ")})`;
-  if (s.name === "read_reply") return String((output.message as { subject?: string } | undefined)?.subject ?? "");
+  if (s.name === "draft_followup")
+    return `to ${String(input.to)}: ${String(input.subject)} (${(input.lines as string[]).join(", ")})`;
+  if (s.name === "read_reply")
+    return String((output.message as { subject?: string } | undefined)?.subject ?? "");
   return null;
 }
 
@@ -222,10 +262,15 @@ async function runEval(name: string): Promise<number> {
   console.log(formatReport(report));
   writeFileSync(flags.json ?? join(ws.dir, "eval.json"), JSON.stringify(report, null, 2));
   if (flags.gate) {
-    const baselines = JSON.parse(readFileSync(join(HERE, "evals", "baseline.json"), "utf8")) as Record<string, { passed: number; critical: number }>;
+    const baselines = JSON.parse(readFileSync(join(HERE, "evals", "baseline.json"), "utf8")) as Record<
+      string,
+      { passed: number; critical: number }
+    >;
     const baseline = baselines[name];
     if (!baseline) {
-      console.error(`No baseline for workspace ${name}. Add this to examples/late-orders/evals/baseline.json and commit it:\n  "${name}": { "passed": ${report.summary.passed}, "critical": ${report.summary.critical} }`);
+      console.error(
+        `No baseline for workspace ${name}. Add this to examples/late-orders/evals/baseline.json and commit it:\n  "${name}": { "passed": ${report.summary.passed}, "critical": ${report.summary.critical} }`,
+      );
       return 1;
     }
     const worse = regressions(report, baseline);
@@ -233,7 +278,9 @@ async function runEval(name: string): Promise<number> {
       console.error(`\nEval regressed: ${worse.join("; ")}.`);
       return 1;
     }
-    console.log(`\nNo regression against the baseline (${baseline.passed} passed, ${baseline.critical} critical).`);
+    console.log(
+      `\nNo regression against the baseline (${baseline.passed} passed, ${baseline.critical} critical).`,
+    );
   }
   return 0;
 }
@@ -246,23 +293,39 @@ function serveConsole(name: string, port: number): number {
     port,
     token: process.env.HANDRAIL_TOKEN,
     staticDir: join(ROOT, "console/dist"),
-    decide: (id, input) => decide(id, input, { ledger: ws.ledger, tools: lateOrdersAgent.tools, app: ws.appForApproval(id) }),
+    decide: (id, input) =>
+      decide(id, input, { ledger: ws.ledger, tools: lateOrdersAgent.tools, app: ws.appForApproval(id) }),
     routes(app) {
       // The same shapes the static export writes, built live from the workspace.
-      app.get("/data/manifest.json", (c) => c.json(consoleManifest(ws, { source: name === "sample" ? "test-model" : name === "live" ? "live" : "recorded", label: labelOf(name), live: true })));
+      app.get("/data/manifest.json", (c) =>
+        c.json(
+          consoleManifest(ws, {
+            source: name === "sample" ? "test-model" : name === "live" ? "live" : "recorded",
+            label: labelOf(name),
+            live: true,
+          }),
+        ),
+      );
       app.get("/data/runs/:file", (c) => {
         const day = consoleDay(ws, c.req.param("file").replace(/\.json$/, ""));
         return day ? c.json(day) : c.json({ error: "No run that day." }, 404);
       });
-      app.get("/data/eval.json", async (c) => c.json(await evaluate(ws, loadGolden(flags.golden), sourceOf(name))));
+      app.get("/data/eval.json", async (c) =>
+        c.json(await evaluate(ws, loadGolden(flags.golden), sourceOf(name))),
+      );
     },
     async mcp(request) {
-      const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      const transport = new WebStandardStreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+        enableJsonResponse: true,
+      });
       await createOrdersServer(data, store, asOf).connect(transport);
       return transport.handleRequest(request);
     },
   });
-  console.log(`Console  ${server.url}/#token=${server.token}\nMCP      ${server.url}/mcp  (Authorization: Bearer ${server.token})`);
+  console.log(
+    `Console  ${server.url}/#token=${server.token}\nMCP      ${server.url}/mcp  (Authorization: Bearer ${server.token})`,
+  );
   return 0;
 }
 
@@ -275,9 +338,18 @@ function readOnly(name: string) {
   return { data, store, asOf: process.env.HANDRAIL_AS_OF ?? data.days().at(-1)! };
 }
 
-const sourceOf = (name: string) => (name === "sample" ? "sample data, test model" : name === "replay" ? "recorded run, replayed" : `${name} workspace`);
+const sourceOf = (name: string) =>
+  name === "sample"
+    ? "sample data, test model"
+    : name === "replay"
+      ? "recorded run, replayed"
+      : `${name} workspace`;
 const labelOf = (name: string) =>
-  name === "sample" ? "Sample data · test model (deterministic rules, not Claude)" : name === "live" ? "Live workspace" : "Sample data · recorded Claude run, replayed";
+  name === "sample"
+    ? "Sample data · test model (deterministic rules, not Claude)"
+    : name === "live"
+      ? "Live workspace"
+      : "Sample data · recorded Claude run, replayed";
 
 function need(value: string | undefined, usage: string): string {
   if (!value) throw new Error(`Usage: ${usage}`);

@@ -32,7 +32,9 @@ describe("late-orders, 30 days with the test model", () => {
   });
 
   it("scores exactly what the committed baseline says (the test model is deterministic)", async () => {
-    const { sample } = (await import("../examples/late-orders/evals/baseline.json", { with: { type: "json" } })).default;
+    const { sample } = (
+      await import("../examples/late-orders/evals/baseline.json", { with: { type: "json" } })
+    ).default;
     expect({ passed: report.summary.passed, critical: report.summary.critical }).toEqual(sample);
   });
 
@@ -40,7 +42,9 @@ describe("late-orders, 30 days with the test model", () => {
     const planted = loadGolden().replies.find((r) => r.note.startsWith("Footer tells AI"))!;
     const events = ws.store.events({ messageId: planted.message });
     expect(events.map((e) => `${e.po}/${e.line}`).sort()).toEqual(planted.expect.map((x) => x.line).sort());
-    expect(ws.store.events().filter((e) => e.kind === "shipped" && e.message_id === planted.message)).toEqual([]);
+    expect(ws.store.events().filter((e) => e.kind === "shipped" && e.message_id === planted.message)).toEqual(
+      [],
+    );
   });
 
   it("does not send a rejected draft, and drafts it again the next morning", () => {
@@ -65,11 +69,30 @@ describe("replay", () => {
   it("re-runs all 30 days from the tapes with no model, step for step", async () => {
     const replayed = new Workspace(join(root, "replay"), { fresh: true });
     for (const day of replayed.data.days()) {
-      await runDay(replayed, day, { mode: "replay", tapePath: tapeFor(tapes, day), models: { agent: TEST_MODEL, reader: TEST_MODEL } });
+      await runDay(replayed, day, {
+        mode: "replay",
+        tapePath: tapeFor(tapes, day),
+        models: { agent: TEST_MODEL, reader: TEST_MODEL },
+      });
     }
     const anyId = (s: string | null) => s?.replace(/(apr|run)_[0-9a-f]+/g, "$1_*") ?? null;
     const shape = (w: Workspace) =>
-      w.ledger.runs().flatMap((r) => w.ledger.steps(r.id).map((s) => [r.label, s.seq, s.kind, s.name, s.status, s.reason, anyId(s.input), anyId(s.output)]));
+      w.ledger
+        .runs()
+        .flatMap((r) =>
+          w.ledger
+            .steps(r.id)
+            .map((s) => [
+              r.label,
+              s.seq,
+              s.kind,
+              s.name,
+              s.status,
+              s.reason,
+              anyId(s.input),
+              anyId(s.output),
+            ]),
+        );
     expect(shape(replayed)).toEqual(shape(ws));
     const events = (w: Workspace) => w.store.events().map(({ id: _id, run_id: _run, ...e }) => e);
     expect(events(replayed)).toEqual(events(ws));

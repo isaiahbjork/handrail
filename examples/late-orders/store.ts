@@ -114,24 +114,34 @@ export class Store {
 
   addFlag(f: Omit<Flag, "id">): Flag {
     const { lastInsertRowid } = this.db
-      .prepare(`insert into lo_flags (run_id, day, message_id, source, po, line, why) values (@run_id, @day, @message_id, @source, @po, @line, @why)`)
+      .prepare(
+        `insert into lo_flags (run_id, day, message_id, source, po, line, why) values (@run_id, @day, @message_id, @source, @po, @line, @why)`,
+      )
       .run(f);
     return { ...f, id: Number(lastInsertRowid) };
   }
 
   markProcessed(messageIds: Iterable<string>, day: string, runId: string): void {
-    const insert = this.db.prepare(`insert or ignore into lo_processed (message_id, day, run_id) values (?, ?, ?)`);
+    const insert = this.db.prepare(
+      `insert or ignore into lo_processed (message_id, day, run_id) values (?, ?, ?)`,
+    );
     this.db.transaction(() => {
       for (const id of messageIds) insert.run(id, day, runId);
     })();
   }
 
   processed(): Set<string> {
-    return new Set((this.db.prepare(`select message_id from lo_processed`).all() as { message_id: string }[]).map((r) => r.message_id));
+    return new Set(
+      (this.db.prepare(`select message_id from lo_processed`).all() as { message_id: string }[]).map(
+        (r) => r.message_id,
+      ),
+    );
   }
 
   addChases(rows: Chase[]): void {
-    const insert = this.db.prepare(`insert into lo_chases (day, supplier_id, po, line, message_id) values (@day, @supplier_id, @po, @line, @message_id)`);
+    const insert = this.db.prepare(
+      `insert into lo_chases (day, supplier_id, po, line, message_id) values (@day, @supplier_id, @po, @line, @message_id)`,
+    );
     this.db.transaction(() => rows.forEach((r) => insert.run(r)))();
   }
 
@@ -143,39 +153,59 @@ export class Store {
            and (@po is null or po = @po) and (@line is null or line = @line)
          order by id`,
       )
-      .all({ day: filter.day ?? null, message_id: filter.messageId ?? null, po: filter.po ?? null, line: filter.line ?? null }) as LineEvent[];
+      .all({
+        day: filter.day ?? null,
+        message_id: filter.messageId ?? null,
+        po: filter.po ?? null,
+        line: filter.line ?? null,
+      }) as LineEvent[];
   }
 
   flags(filter: { day?: string; messageId?: string } = {}): Flag[] {
     return this.db
-      .prepare(`select * from lo_flags where (@day is null or day = @day) and (@message_id is null or message_id = @message_id) order by id`)
+      .prepare(
+        `select * from lo_flags where (@day is null or day = @day) and (@message_id is null or message_id = @message_id) order by id`,
+      )
       .all({ day: filter.day ?? null, message_id: filter.messageId ?? null }) as Flag[];
   }
 
   chases(filter: { po?: string; line?: number } = {}): Chase[] {
     return this.db
-      .prepare(`select day, supplier_id, po, line, message_id from lo_chases where (@po is null or po = @po) and (@line is null or line = @line) order by id`)
+      .prepare(
+        `select day, supplier_id, po, line, message_id from lo_chases where (@po is null or po = @po) and (@line is null or line = @line) order by id`,
+      )
       .all({ po: filter.po ?? null, line: filter.line ?? null }) as Chase[];
   }
 
   /** Latest status for a line (the newest event wins) and whether a person owns it (a line flag). */
   status(line: { po: string; line: number }): { latest: LineEvent | null; flagged: boolean } {
-    const latest = (this.db.prepare(`select * from lo_line_events where po = ? and line = ? order by id desc limit 1`).get(line.po, line.line) as LineEvent | undefined) ?? null;
-    const flagged = !!this.db.prepare(`select 1 from lo_flags where po = ? and line = ? limit 1`).get(line.po, line.line);
+    const latest =
+      (this.db
+        .prepare(`select * from lo_line_events where po = ? and line = ? order by id desc limit 1`)
+        .get(line.po, line.line) as LineEvent | undefined) ?? null;
+    const flagged = !!this.db
+      .prepare(`select 1 from lo_flags where po = ? and line = ? limit 1`)
+      .get(line.po, line.line);
     return { latest, flagged };
   }
 
   lastChase(line: { po: string; line: number }): string | null {
-    const row = this.db.prepare(`select max(day) as day from lo_chases where po = ? and line = ?`).get(line.po, line.line) as { day: string | null };
+    const row = this.db
+      .prepare(`select max(day) as day from lo_chases where po = ? and line = ?`)
+      .get(line.po, line.line) as { day: string | null };
     return row.day;
   }
 
   saveReport(day: string, runId: string, report: unknown): void {
-    this.db.prepare(`insert or replace into lo_reports (day, run_id, report) values (?, ?, ?)`).run(day, runId, JSON.stringify(report));
+    this.db
+      .prepare(`insert or replace into lo_reports (day, run_id, report) values (?, ?, ?)`)
+      .run(day, runId, JSON.stringify(report));
   }
 
   report<T>(day: string): T | null {
-    const row = this.db.prepare(`select report from lo_reports where day = ? order by rowid desc limit 1`).get(day) as { report: string } | undefined;
+    const row = this.db
+      .prepare(`select report from lo_reports where day = ? order by rowid desc limit 1`)
+      .get(day) as { report: string } | undefined;
     return row ? (JSON.parse(row.report) as T) : null;
   }
 
@@ -188,7 +218,12 @@ export class Store {
   needsFollowUp(line: LateLine, supplier: Supplier, day: string): boolean {
     const { latest, flagged } = this.status(line);
     if (flagged) return false;
-    const until = latest?.kind === "window" ? latest.window_end : latest?.kind === "date" || latest?.kind === "shipped" ? latest.ship_date : null;
+    const until =
+      latest?.kind === "window"
+        ? latest.window_end
+        : latest?.kind === "date" || latest?.kind === "shipped"
+          ? latest.ship_date
+          : null;
     if (until && day <= addBusinessDays(until, supplier.transit_days)) return false;
     const last = this.lastChase(line);
     return !last || businessDaysBetween(last, day) >= CHASE_EVERY_BUSINESS_DAYS;

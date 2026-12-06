@@ -6,9 +6,16 @@ import { Chip, Empty, money, num, shortDay } from "../ui.tsx";
 const SEVERITY = {
   critical: { tone: "bad" as const, text: "wrote down something false, e.g. a wrong ship date" },
   missed: { tone: "warn" as const, text: "did nothing where it should have acted" },
-  minor: { tone: "muted" as const, text: "over-cautious: flagged instead of recording, or an extra follow-up" },
+  minor: {
+    tone: "muted" as const,
+    text: "over-cautious: flagged instead of recording, or an extra follow-up",
+  },
 };
-const GROUPS: Record<string, string> = { replies: "Supplier replies", followups: "Follow-ups", safety: "Safety" };
+const GROUPS: Record<string, string> = {
+  replies: "Supplier replies",
+  followups: "Follow-ups",
+  safety: "Safety",
+};
 
 export function Evals() {
   const [report, setReport] = useState<EvalReport | null>(null);
@@ -41,10 +48,14 @@ export function Evals() {
             <span>/{s.total}</span>
           </p>
           <p className="muted">
-            {pct}% · {report.days} days · {report.source} · <span className="mono">{report.model}</span> · {money(report.cost_usd)}, {num(report.tokens)} tokens
+            {pct}% · {report.days} days · {report.source} · <span className="mono">{report.model}</span> ·{" "}
+            {money(report.cost_usd)}, {num(report.tokens)} tokens
           </p>
           {report.model === "test-model" && (
-            <p className="double">This score is the rules-based test double, not Claude. It shows the harness catching mistakes, not how good the agent is.</p>
+            <p className="double">
+              This score is the rules-based test double, not Claude. It shows the harness catching mistakes,
+              not how good the agent is.
+            </p>
           )}
         </div>
         <ul className="groups">
@@ -73,14 +84,26 @@ export function Evals() {
       </header>
 
       <p className="explain">
-        Each case is one expected decision from <code>examples/late-orders/evals/golden.yaml</code>: the date to record, the window, the line to flag, or "record nothing" for a line
-        the email does not mention. CI runs the eval on every push and fails the build if a change passes fewer cases or adds a critical failure.
+        Each case is one expected decision from <code>examples/late-orders/evals/golden.yaml</code>: the date
+        to record, the window, the line to flag, or "record nothing" for a line the email does not mention. CI
+        runs the eval on every push and fails the build if a change passes fewer cases or adds a critical
+        failure.
       </p>
 
       <div className="filters" role="tablist" aria-label="Filter cases">
         {["failures", "all", ...Object.keys(s.by_group)].map((f) => (
-          <button key={f} role="tab" aria-selected={filter === f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>
-            {f === "failures" ? `Failures (${s.total - s.passed})` : f === "all" ? `All (${s.total})` : GROUPS[f] ?? f}
+          <button
+            key={f}
+            role="tab"
+            aria-selected={filter === f}
+            className={filter === f ? "on" : ""}
+            onClick={() => setFilter(f)}
+          >
+            {f === "failures"
+              ? `Failures (${s.total - s.passed})`
+              : f === "all"
+                ? `All (${s.total})`
+                : (GROUPS[f] ?? f)}
           </button>
         ))}
       </div>
@@ -106,7 +129,13 @@ export function Evals() {
                 </td>
                 <td className="mono">{c.expected}</td>
                 <td className="mono">{c.actual}</td>
-                <td>{c.pass ? <Chip tone="good">pass</Chip> : <Chip tone={SEVERITY[c.severity ?? "missed"].tone}>{c.severity}</Chip>}</td>
+                <td>
+                  {c.pass ? (
+                    <Chip tone="good">pass</Chip>
+                  ) : (
+                    <Chip tone={SEVERITY[c.severity ?? "missed"].tone}>{c.severity}</Chip>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

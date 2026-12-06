@@ -42,7 +42,10 @@ export interface Tape {
   readonly mode: "record" | "replay" | "off";
   /** What the recording was made with (model ids, say), from the tape's header. */
   readonly meta?: Record<string, unknown>;
-  model(req: ModelRequest, call: () => Promise<Anthropic.Message>): Promise<{ response: Anthropic.Message; latencyMs: number }>;
+  model(
+    req: ModelRequest,
+    call: () => Promise<Anthropic.Message>,
+  ): Promise<{ response: Anthropic.Message; latencyMs: number }>;
   tool(name: string, input: unknown, run: () => Promise<unknown>): Promise<unknown>;
   /** Records a decision, or in replay returns the next recorded one (null when there are none left). */
   decision(live?: Decision): Decision | null;
@@ -64,7 +67,9 @@ export class ReplayDivergence extends Error {
 export function canonicalJson(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) => {
     if (v && typeof v === "object" && !Array.isArray(v)) {
-      return Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)));
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)),
+      );
     }
     return v;
   });
@@ -89,7 +94,8 @@ function explain(recorded: Fingerprint, now: Fingerprint): string {
   if (recorded.model !== now.model) return `model changed (${recorded.model} -> ${now.model})`;
   if (recorded.system !== now.system) return "the system prompt changed";
   if (recorded.tools !== now.tools) return "the tool definitions changed";
-  if (recorded.params !== now.params) return "request parameters changed (max_tokens, effort, output format...)";
+  if (recorded.params !== now.params)
+    return "request parameters changed (max_tokens, effort, output format...)";
   const n = Math.min(recorded.messages.length, now.messages.length);
   for (let i = 0; i < n; i++) {
     if (recorded.messages[i] !== now.messages[i]) return `message ${i} of the conversation differs`;
@@ -104,8 +110,15 @@ export function readTape(path: string): TapeEntry[] {
     .map((line) => JSON.parse(line) as TapeEntry);
 }
 
-export function recordTape(path: string, label: string, meta?: Record<string, unknown>, now: () => Date = () => new Date()): Tape {
-  const entries: TapeEntry[] = [{ type: "header", version: 1, label, recorded_at: now().toISOString(), ...(meta ? { meta } : {}) }];
+export function recordTape(
+  path: string,
+  label: string,
+  meta?: Record<string, unknown>,
+  now: () => Date = () => new Date(),
+): Tape {
+  const entries: TapeEntry[] = [
+    { type: "header", version: 1, label, recorded_at: now().toISOString(), ...(meta ? { meta } : {}) },
+  ];
   return {
     mode: "record",
     meta,
@@ -118,7 +131,12 @@ export function recordTape(path: string, label: string, meta?: Record<string, un
     },
     async tool(name, input, run) {
       const result = await run();
-      entries.push({ type: "tool", name, input: hash(input), result: JSON.parse(JSON.stringify(result ?? null)) });
+      entries.push({
+        type: "tool",
+        name,
+        input: hash(input),
+        result: JSON.parse(JSON.stringify(result ?? null)),
+      });
       return result;
     },
     decision(live) {
@@ -143,7 +161,11 @@ export function replayTape(path: string): Tape {
   function next<T extends TapeEntry["type"]>(type: T, what: string): Extract<TapeEntry, { type: T }> {
     const entry = entries[cursor];
     if (!entry) throw new ReplayDivergence(cursor, `the run asked for ${what}, but the recording has ended`);
-    if (entry.type !== type) throw new ReplayDivergence(cursor, `the run asked for ${what}, the recording has a ${entry.type} entry here`);
+    if (entry.type !== type)
+      throw new ReplayDivergence(
+        cursor,
+        `the run asked for ${what}, the recording has a ${entry.type} entry here`,
+      );
     cursor += 1;
     return entry as Extract<TapeEntry, { type: T }>;
   }
@@ -155,7 +177,8 @@ export function replayTape(path: string): Tape {
       const index = cursor;
       const entry = next("model", `a ${req.model} response`);
       const now = fingerprint(req);
-      if (hash(entry.fingerprint) !== hash(now)) throw new ReplayDivergence(index, explain(entry.fingerprint, now));
+      if (hash(entry.fingerprint) !== hash(now))
+        throw new ReplayDivergence(index, explain(entry.fingerprint, now));
       return { response: entry.response, latencyMs: entry.latency_ms };
     },
     async tool(name, input, run) {
@@ -163,10 +186,15 @@ export function replayTape(path: string): Tape {
       const result = await run();
       const index = cursor;
       const entry = next("tool", `the result of ${name}`);
-      if (entry.name !== name) throw new ReplayDivergence(index, `the run called ${name}, the recording called ${entry.name}`);
-      if (entry.input !== hash(input)) throw new ReplayDivergence(index, `${name} was called with different input`);
+      if (entry.name !== name)
+        throw new ReplayDivergence(index, `the run called ${name}, the recording called ${entry.name}`);
+      if (entry.input !== hash(input))
+        throw new ReplayDivergence(index, `${name} was called with different input`);
       if (canonicalJson(JSON.parse(JSON.stringify(result ?? null))) !== canonicalJson(entry.result)) {
-        throw new ReplayDivergence(index, `${name} returned different data than the recording (did the fixtures or the tool change?)`);
+        throw new ReplayDivergence(
+          index,
+          `${name} returned different data than the recording (did the fixtures or the tool change?)`,
+        );
       }
       return result;
     },
@@ -178,7 +206,10 @@ export function replayTape(path: string): Tape {
     },
     close() {
       if (cursor < entries.length) {
-        throw new ReplayDivergence(cursor, `the run finished but ${entries.length - cursor} recorded entries were never used`);
+        throw new ReplayDivergence(
+          cursor,
+          `the run finished but ${entries.length - cursor} recorded entries were never used`,
+        );
       }
     },
   };

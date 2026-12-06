@@ -9,8 +9,22 @@ import type { LateOrdersApp } from "./tools.ts";
 export interface MorningReport {
   day: string;
   summary: string;
-  totals: { late: number; firm: number; window: number; shipped: number; delayed: number; no_reply: number; with_a_person: number };
-  needs_person: Array<{ line: string | null; supplier: string; why: string; message_id: string; day: string }>;
+  totals: {
+    late: number;
+    firm: number;
+    window: number;
+    shipped: number;
+    delayed: number;
+    no_reply: number;
+    with_a_person: number;
+  };
+  needs_person: Array<{
+    line: string | null;
+    supplier: string;
+    why: string;
+    message_id: string;
+    day: string;
+  }>;
   updates: Array<{ line: string; supplier: string; status: string; quote: string; message_id: string }>;
   drafts: Array<{ supplier: string; lines: string[]; subject: string }>;
   lines: Array<{
@@ -35,7 +49,15 @@ export function buildReport(app: LateOrdersApp, summary: string, runId: string):
   const supplierName = (id: string) => data.supplier(id).name;
   const supplierOf = (po: string) => data.orders.find((o) => o.po === po)?.supplier_id;
 
-  const totals = { late: late.length, firm: 0, window: 0, shipped: 0, delayed: 0, no_reply: 0, with_a_person: 0 };
+  const totals = {
+    late: late.length,
+    firm: 0,
+    window: 0,
+    shipped: 0,
+    delayed: 0,
+    no_reply: 0,
+    with_a_person: 0,
+  };
   const lines = late.map((l) => {
     const { latest, flagged } = store.status(l);
     if (flagged) totals.with_a_person++;
@@ -62,7 +84,13 @@ export function buildReport(app: LateOrdersApp, summary: string, runId: string):
   const needs_person = store
     .flags()
     .filter((f) => f.day === day || (f.po !== null && lateKeys.has(`${f.po}/${f.line}`)))
-    .map((f) => ({ line: f.po ? `${f.po}/${f.line}` : null, supplier: f.source, why: f.why, message_id: f.message_id, day: f.day }));
+    .map((f) => ({
+      line: f.po ? `${f.po}/${f.line}` : null,
+      supplier: f.source,
+      why: f.why,
+      message_id: f.message_id,
+      day: f.day,
+    }));
 
   const updates = store.events({ day }).map((e) => ({
     line: `${e.po}/${e.line}`,
@@ -72,7 +100,9 @@ export function buildReport(app: LateOrdersApp, summary: string, runId: string):
     message_id: e.message_id,
   }));
 
-  const drafts = app.drafts(runId).map((d) => ({ supplier: supplierName(d.supplier_id), lines: d.lines, subject: d.subject }));
+  const drafts = app
+    .drafts(runId)
+    .map((d) => ({ supplier: supplierName(d.supplier_id), lines: d.lines, subject: d.subject }));
 
   return { day, summary, totals, needs_person, updates, drafts, lines };
 }
@@ -102,7 +132,15 @@ export function reportMarkdown(r: MorningReport): string {
     for (const d of r.drafts) out.push(`- ${d.supplier}: ${d.lines.join(", ")}`);
     out.push("");
   }
-  out.push("## All late lines", "", "| Line | Supplier | SKU | Customer | Promised | Days late | Status |", "|---|---|---|---|---|---:|---|");
-  for (const l of r.lines) out.push(`| ${l.line} | ${l.supplier} | ${l.sku} | ${l.customer} | ${l.promised} | ${l.days_late} | ${l.status} |`);
+  out.push(
+    "## All late lines",
+    "",
+    "| Line | Supplier | SKU | Customer | Promised | Days late | Status |",
+    "|---|---|---|---|---|---:|---|",
+  );
+  for (const l of r.lines)
+    out.push(
+      `| ${l.line} | ${l.supplier} | ${l.sku} | ${l.customer} | ${l.promised} | ${l.days_late} | ${l.status} |`,
+    );
   return out.join("\n") + "\n";
 }

@@ -56,7 +56,11 @@ Dates are YYYY-MM-DD.`;
 // the like). Only the plain format goes into the request, so it stays serializable and hashable for tapes.
 const { type: formatType, schema: outputSchema } = zodOutputFormat(Reading);
 
-export async function readReply(input: ReaderInput, model: string, ctx: ToolContext<unknown>): Promise<Reading> {
+export async function readReply(
+  input: ReaderInput,
+  model: string,
+  ctx: ToolContext<unknown>,
+): Promise<Reading> {
   const req: Anthropic.MessageCreateParamsNonStreaming = {
     model,
     max_tokens: 4000,
@@ -67,7 +71,14 @@ export async function readReply(input: ReaderInput, model: string, ctx: ToolCont
   const response = await ctx.model(req, "read_reply");
   const text = response.content.find((b): b is Anthropic.TextBlock => b.type === "text")?.text ?? "";
   const parsed = Reading.safeParse(safeJson(text));
-  if (!parsed.success) return { message_type: "unclear", lines: [], concerns: [`The reader's output did not match the schema: ${parsed.error.issues[0]?.message ?? "no output"}`] };
+  if (!parsed.success)
+    return {
+      message_type: "unclear",
+      lines: [],
+      concerns: [
+        `The reader's output did not match the schema: ${parsed.error.issues[0]?.message ?? "no output"}`,
+      ],
+    };
   return parsed.data;
 }
 
@@ -87,7 +98,8 @@ export function quoteFound(quote: string, body: string): boolean {
 }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-export const isIsoDate = (s: string | null | undefined): s is string => !!s && ISO.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
+export const isIsoDate = (s: string | null | undefined): s is string =>
+  !!s && ISO.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 
 /** Problems with a proposed status for a line, given the email it came from. Empty means fine. */
 export function dateProblems(
@@ -98,19 +110,30 @@ export function dateProblems(
   const horizon = new Date(Date.parse(`${emailDay}T00:00:00Z`) + 180 * 86_400_000).toISOString().slice(0, 10);
   if (e.kind === "date" || e.kind === "shipped") {
     if (!isIsoDate(e.ship_date)) return [`kind=${e.kind} needs ship_date as YYYY-MM-DD`];
-    if (e.kind === "date" && e.ship_date < emailDay) out.push(`ship_date ${e.ship_date} is before the email was sent (${emailDay}); use kind=shipped if it already shipped`);
-    if (e.kind === "shipped" && e.ship_date > emailDay) out.push(`a shipped date (${e.ship_date}) cannot be after the email (${emailDay})`);
-    if (e.ship_date > horizon) out.push(`ship_date ${e.ship_date} is more than 180 days out; check the date format`);
+    if (e.kind === "date" && e.ship_date < emailDay)
+      out.push(
+        `ship_date ${e.ship_date} is before the email was sent (${emailDay}); use kind=shipped if it already shipped`,
+      );
+    if (e.kind === "shipped" && e.ship_date > emailDay)
+      out.push(`a shipped date (${e.ship_date}) cannot be after the email (${emailDay})`);
+    if (e.ship_date > horizon)
+      out.push(`ship_date ${e.ship_date} is more than 180 days out; check the date format`);
   }
   if (e.kind === "window") {
-    if (!isIsoDate(e.window_start) || !isIsoDate(e.window_end)) return ["kind=window needs window_start and window_end as YYYY-MM-DD"];
+    if (!isIsoDate(e.window_start) || !isIsoDate(e.window_end))
+      return ["kind=window needs window_start and window_end as YYYY-MM-DD"];
     if (e.window_start > e.window_end) out.push("window_start is after window_end");
     if (e.window_end < emailDay) out.push(`the window ends before the email was sent (${emailDay})`);
   }
   return out;
 }
 
-export function checkReading(reading: Reading, message: InboundMessage, openKeys: Set<string>, emailDay: string): string[] {
+export function checkReading(
+  reading: Reading,
+  message: InboundMessage,
+  openKeys: Set<string>,
+  emailDay: string,
+): string[] {
   const out: string[] = [];
   for (const l of reading.lines) {
     const key = `${l.po}/${l.line}`;

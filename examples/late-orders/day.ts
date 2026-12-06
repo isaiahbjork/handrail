@@ -10,7 +10,14 @@ import { anthropicModel, noModel, type Model } from "../../src/model.ts";
 import { noTape, recordTape, replayTape, type Tape } from "../../src/tape.ts";
 import { AGENT_MODEL, DAILY_CAPS, dayPrompt, lateOrdersAgent, READER_MODEL } from "./agent.ts";
 import { SampleData, zonedInstant } from "./data.ts";
-import { ImapMailbox, MaildirMailbox, OutboxTransport, SmtpTransport, type Mailbox, type Transport } from "./mail.ts";
+import {
+  ImapMailbox,
+  MaildirMailbox,
+  OutboxTransport,
+  SmtpTransport,
+  type Mailbox,
+  type Transport,
+} from "./mail.ts";
 import { Store } from "./store.ts";
 import { createTestModel, TEST_MODEL } from "./test-model.ts";
 import type { LateOrdersApp } from "./tools.ts";
@@ -46,7 +53,10 @@ export class Workspace {
     this.data = new SampleData(opts.data ?? process.env.HANDRAIL_DATA ?? FIXTURES);
     const imap = process.env.MAIL_ADAPTER === "imap";
     this.mailbox = imap
-      ? new ImapMailbox(required("IMAP_URL"), { domains: this.data.suppliers.map((s) => s.email.split("@")[1]!), since: new Date(`${this.data.days()[0]}T00:00:00Z`) })
+      ? new ImapMailbox(required("IMAP_URL"), {
+          domains: this.data.suppliers.map((s) => s.email.split("@")[1]!),
+          since: new Date(`${this.data.days()[0]}T00:00:00Z`),
+        })
       : new MaildirMailbox(join(this.data.dir, "maildir"));
     this.outbox = imap ? new SmtpTransport(required("SMTP_URL")) : new OutboxTransport(join(dir, "outbox"));
   }
@@ -145,13 +155,17 @@ export async function runDay(ws: Workspace, day: string, opts: DayOptions): Prom
   const replay = opts.mode === "replay" ? replayTape(needTape(opts.tapePath)) : null;
   // A replay uses the models the tape was recorded with.
   const recorded = replay?.meta?.models as { agent: string; reader: string } | undefined;
-  const models = opts.models ?? recorded ?? (test ? { agent: TEST_MODEL, reader: TEST_MODEL } : { agent: AGENT_MODEL, reader: READER_MODEL });
+  const models =
+    opts.models ??
+    recorded ??
+    (test ? { agent: TEST_MODEL, reader: TEST_MODEL } : { agent: AGENT_MODEL, reader: READER_MODEL });
   const agent = { ...lateOrdersAgent, model: models.agent };
   // Live sends use the real clock; everything that must replay exactly sends at 09:00 that morning.
   const morning = zonedInstant(day, "09:00", TIME_ZONE);
   const app = ws.app(day, models.reader, opts.mode === "live" ? undefined : () => morning);
   const model = opts.model ?? (test ? createTestModel() : replay ? noModel : anthropicModel());
-  const tape: Tape = replay ?? (opts.tapePath ? recordTape(opts.tapePath, `late-orders ${day}`, { models }) : noTape);
+  const tape: Tape =
+    replay ?? (opts.tapePath ? recordTape(opts.tapePath, `late-orders ${day}`, { models }) : noTape);
 
   const result = await runAgent(agent, dayPrompt(day), {
     ledger: ws.ledger,
@@ -169,7 +183,10 @@ export async function runDay(ws: Workspace, day: string, opts: DayOptions): Prom
   if (opts.mode === "replay") {
     for (let d = tape.decision(); d; d = tape.decision()) {
       const approval = ws.ledger.approvals({ runId: result.run.id }).find((a) => a.step === d.step);
-      if (!approval) throw new Error(`The tape has a decision for step ${d.step}, but the replayed run queued nothing there.`);
+      if (!approval)
+        throw new Error(
+          `The tape has a decision for step ${d.step}, but the replayed run queued nothing there.`,
+        );
       await decide(approval.id, d, decideOpts);
       decided++;
     }
@@ -179,7 +196,12 @@ export async function runDay(ws: Workspace, day: string, opts: DayOptions): Prom
       const rule = opts.operator.decisions.find((r) => r.day === day && r.supplier === input.supplier_id);
       const by = "operator.yaml";
       if (rule?.action === "reject") await decide(id, { action: "reject", by, note: rule.note }, decideOpts);
-      else if (rule?.append) await decide(id, { action: "approve", by, input: { body: appendBeforeSignOff(input.body, rule.append) } }, decideOpts);
+      else if (rule?.append)
+        await decide(
+          id,
+          { action: "approve", by, input: { body: appendBeforeSignOff(input.body, rule.append) } },
+          decideOpts,
+        );
       else await decide(id, { action: "approve", by }, decideOpts);
       decided++;
     }
@@ -190,7 +212,9 @@ export async function runDay(ws: Workspace, day: string, opts: DayOptions): Prom
 
 function needTape(path: string | undefined): string {
   if (!path || !existsSync(path)) {
-    throw new Error(`No tape at ${path ?? "(none)"}. \`npm run sample\` writes tapes for the test model; \`npm run record\` records Claude (needs ANTHROPIC_API_KEY).`);
+    throw new Error(
+      `No tape at ${path ?? "(none)"}. \`npm run sample\` writes tapes for the test model; \`npm run record\` records Claude (needs ANTHROPIC_API_KEY).`,
+    );
   }
   return path;
 }

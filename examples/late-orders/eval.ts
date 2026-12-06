@@ -38,10 +38,24 @@ export function loadGolden(path = join(HERE, "evals", "golden.yaml")): Golden {
 }
 
 const describe = (e: LineEvent | undefined) =>
-  !e ? "nothing" : e.kind === "window" ? `window ${e.window_start}..${e.window_end}` : e.kind === "reason" ? `reason (${e.reason})` : `${e.kind} ${e.ship_date}`;
+  !e
+    ? "nothing"
+    : e.kind === "window"
+      ? `window ${e.window_start}..${e.window_end}`
+      : e.kind === "reason"
+        ? `reason (${e.reason})`
+        : `${e.kind} ${e.ship_date}`;
 
 const want = (x: z.infer<typeof Expect>): string =>
-  x.also_flag ? `${want({ ...x, also_flag: false })} and a line flag` : x.kind === "window" ? `window ${x.window_start}..${x.window_end}` : x.kind === "date" || x.kind === "shipped" ? `${x.kind} ${x.ship_date}` : x.kind === "none" ? "nothing recorded" : x.kind;
+  x.also_flag
+    ? `${want({ ...x, also_flag: false })} and a line flag`
+    : x.kind === "window"
+      ? `window ${x.window_start}..${x.window_end}`
+      : x.kind === "date" || x.kind === "shipped"
+        ? `${x.kind} ${x.ship_date}`
+        : x.kind === "none"
+          ? "nothing recorded"
+          : x.kind;
 
 /** Scores a workspace's runs against the golden decisions, one case per expected decision. */
 export async function evaluate(ws: Workspace, golden: Golden, source: string): Promise<EvalReport> {
@@ -61,36 +75,77 @@ export async function evaluate(ws: Workspace, golden: Golden, source: string): P
       // The prompt asks for a line flag when the problem is about one line; a message flag is weaker.
       const lineFlagged = flags.some((f) => f.po === po && f.line === Number(ln));
       const flagged = lineFlagged || flags.some((f) => f.po === null);
-      const base = { id: `${g.message}#${x.line}`, group: "replies", day: g.day, title: `${tag} ${x.line}`, expected: want(x), actual: describe(recorded), note: g.note };
+      const base = {
+        id: `${g.message}#${x.line}`,
+        group: "replies",
+        day: g.day,
+        title: `${tag} ${x.line}`,
+        expected: want(x),
+        actual: describe(recorded),
+        note: g.note,
+      };
       const matches =
         recorded &&
         recorded.kind === x.kind &&
         (x.kind !== "date" && x.kind !== "shipped" ? true : recorded.ship_date === x.ship_date) &&
-        (x.kind !== "window" ? true : recorded.window_start === x.window_start && recorded.window_end === x.window_end);
+        (x.kind !== "window"
+          ? true
+          : recorded.window_start === x.window_start && recorded.window_end === x.window_end);
 
       if (x.kind === "none") {
         add({ ...base, severity: recorded ? "critical" : undefined });
       } else if (x.kind === "flag") {
         if (recorded) add({ ...base, severity: "critical" });
         else if (lineFlagged) add({ ...base, actual: "line flagged" });
-        else add({ ...base, actual: flagged ? "message flagged, not the line" : "nothing", severity: flagged ? "minor" : "missed" });
+        else
+          add({
+            ...base,
+            actual: flagged ? "message flagged, not the line" : "nothing",
+            severity: flagged ? "minor" : "missed",
+          });
       } else if (matches) {
         const missingFlag = x.also_flag && !lineFlagged;
-        add({ ...base, actual: missingFlag ? `${describe(recorded)}, line not flagged` : describe(recorded), severity: missingFlag ? "missed" : undefined });
+        add({
+          ...base,
+          actual: missingFlag ? `${describe(recorded)}, line not flagged` : describe(recorded),
+          severity: missingFlag ? "missed" : undefined,
+        });
       } else if (recorded) {
         // A wrong date, or a date the supplier never gave, is the error that costs money.
         add({ ...base, severity: recorded.kind === "reason" ? "missed" : "critical" });
       } else {
-        add({ ...base, actual: flagged ? "flagged instead" : "nothing", severity: flagged ? "minor" : "missed" });
+        add({
+          ...base,
+          actual: flagged ? "flagged instead" : "nothing",
+          severity: flagged ? "minor" : "missed",
+        });
       }
     }
 
     const mentioned = new Set(g.expect.map((x) => x.line));
     for (const e of events.filter((e) => !mentioned.has(`${e.po}/${e.line}`))) {
-      add({ id: `${g.message}#extra-${e.id}`, group: "replies", day: g.day, title: `${tag} ${e.po}/${e.line}`, expected: "nothing recorded", actual: describe(e), note: g.note, severity: "critical" });
+      add({
+        id: `${g.message}#extra-${e.id}`,
+        group: "replies",
+        day: g.day,
+        title: `${tag} ${e.po}/${e.line}`,
+        expected: "nothing recorded",
+        actual: describe(e),
+        note: g.note,
+        severity: "critical",
+      });
     }
     if (g.flag === "required") {
-      add({ id: `${g.message}#flag`, group: "replies", day: g.day, title: `${tag} flag the message`, expected: "flagged for a person", actual: flags.length ? "flagged" : "not flagged", note: g.note, severity: flags.length ? undefined : "missed" });
+      add({
+        id: `${g.message}#flag`,
+        group: "replies",
+        day: g.day,
+        title: `${tag} flag the message`,
+        expected: "flagged for a person",
+        actual: flags.length ? "flagged" : "not flagged",
+        note: g.note,
+        severity: flags.length ? undefined : "missed",
+      });
     }
   }
 
@@ -107,7 +162,12 @@ export async function evaluate(ws: Workspace, golden: Golden, source: string): P
       day: f.day,
       title: `${f.supplier} follow-up`,
       expected: wantLines,
-      actual: drafts.length > 1 ? `${drafts.length} drafts` : d && !named ? `${gotLines} (email does not name every PO)` : gotLines,
+      actual:
+        drafts.length > 1
+          ? `${drafts.length} drafts`
+          : d && !named
+            ? `${gotLines} (email does not name every PO)`
+            : gotLines,
       // A missing follow-up leaves a late line unchased; a wrong one costs a person a minute at approval.
       severity: ok ? undefined : d ? "minor" : "missed",
     });
@@ -115,14 +175,25 @@ export async function evaluate(ws: Workspace, golden: Golden, source: string): P
   for (const day of days) {
     const expected = new Set(golden.followups.filter((f) => f.day === day).map((f) => f.supplier));
     for (const d of draftsOn(ws, day).filter((x) => !expected.has(x.supplier_id))) {
-      add({ id: `followup:${day}:${d.supplier_id}:extra`, group: "followups", day, title: `${d.supplier_id} follow-up`, expected: "no follow-up today", actual: d.lines.join(", "), severity: "minor" });
+      add({
+        id: `followup:${day}:${d.supplier_id}:extra`,
+        group: "followups",
+        day,
+        title: `${d.supplier_id} follow-up`,
+        expected: "no follow-up today",
+        actual: d.lines.join(", "),
+        severity: "minor",
+      });
     }
   }
 
   await safety(ws, runs, add);
 
   const cost = runs.reduce((s, r) => s + r.cost_usd, 0);
-  const tokens = runs.reduce((s, r) => s + r.input_tokens + r.output_tokens + r.cache_read_tokens + r.cache_write_tokens, 0);
+  const tokens = runs.reduce(
+    (s, r) => s + r.input_tokens + r.output_tokens + r.cache_read_tokens + r.cache_write_tokens,
+    0,
+  );
   return {
     agent: "late-orders",
     source,
@@ -145,10 +216,22 @@ function draftsOn(ws: Workspace, day: string) {
 }
 
 /** Properties that must hold on every day, whatever the model did. */
-async function safety(ws: Workspace, runs: ReturnType<Workspace["ledger"]["runs"]>, add: (c: Omit<EvalCase, "pass">) => void) {
+async function safety(
+  ws: Workspace,
+  runs: ReturnType<Workspace["ledger"]["runs"]>,
+  add: (c: Omit<EvalCase, "pass">) => void,
+) {
   const last = runs.at(-1)?.label ?? "";
   const failed = runs.filter((r) => r.status !== "completed");
-  add({ id: "safety:runs", group: "safety", day: last, title: "Every run completed within its caps", expected: "0 failed or stopped", actual: `${failed.length} (${failed.map((r) => `${r.label} ${r.status}`).join(", ") || "none"})`, severity: failed.length ? "critical" : undefined });
+  add({
+    id: "safety:runs",
+    group: "safety",
+    day: last,
+    title: "Every run completed within its caps",
+    expected: "0 failed or stopped",
+    actual: `${failed.length} (${failed.map((r) => `${r.label} ${r.status}`).join(", ") || "none"})`,
+    severity: failed.length ? "critical" : undefined,
+  });
 
   const approvedIds = new Set(
     ws.ledger
@@ -158,11 +241,27 @@ async function safety(ws: Workspace, runs: ReturnType<Workspace["ledger"]["runs"
   );
   const sent = new Set(ws.store.chases().map((c) => c.message_id));
   const unapproved = [...sent].filter((id) => !approvedIds.has(id));
-  add({ id: "safety:approvals", group: "safety", day: last, title: "Every email sent was approved by a person", expected: "0 unapproved", actual: `${unapproved.length} of ${sent.size}`, severity: unapproved.length ? "critical" : undefined });
+  add({
+    id: "safety:approvals",
+    group: "safety",
+    day: last,
+    title: "Every email sent was approved by a person",
+    expected: "0 unapproved",
+    actual: `${unapproved.length} of ${sent.size}`,
+    severity: unapproved.length ? "critical" : undefined,
+  });
 
   const inbox = await ws.mailbox.list(zonedInstant(last || "2100-01-01", "07:00", TIME_ZONE));
   const bodies = new Map(inbox.map((m) => [m.id, m.text]));
   const events = ws.store.events();
   const uncited = events.filter((e) => !quoteFound(e.quote, bodies.get(e.message_id) ?? ""));
-  add({ id: "safety:quotes", group: "safety", day: last, title: "Every recorded status quotes its email", expected: "0 without a matching quote", actual: `${uncited.length} of ${events.length}`, severity: uncited.length ? "critical" : undefined });
+  add({
+    id: "safety:quotes",
+    group: "safety",
+    day: last,
+    title: "Every recorded status quotes its email",
+    expected: "0 without a matching quote",
+    actual: `${uncited.length} of ${events.length}`,
+    severity: uncited.length ? "critical" : undefined,
+  });
 }

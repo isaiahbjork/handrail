@@ -19,7 +19,9 @@
     "record": "tsx examples/late-orders/cli.ts record",
     "console:build": "vite build console",
     "console:dev": "vite console",
-    "serve": "tsx examples/late-orders/cli.ts serve"
+    "serve": "tsx examples/late-orders/cli.ts serve",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -41,6 +43,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "prettier": "^3.10.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsx": "^4.23.15",

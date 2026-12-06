@@ -17,7 +17,10 @@ const TABS: Array<{ id: Tab; label: string }> = [
 
 function readRoute(): { tab: Tab; day?: string } {
   const [tab, day] = location.hash.replace(/^#\/?/, "").split(/[/?&]/);
-  return { tab: (TABS.some((t) => t.id === tab) ? tab : "approvals") as Tab, day: day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined };
+  return {
+    tab: (TABS.some((t) => t.id === tab) ? tab : "approvals") as Tab,
+    day: day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined,
+  };
 }
 
 export function App() {
@@ -40,10 +43,16 @@ export function App() {
   }, []);
 
   const day = route.day ?? manifest?.days.at(-1)?.day;
-  const go = useCallback((tab: Tab, d = day) => {
-    location.hash = tab === "evals" || !d ? `/${tab}` : `/${tab}/${d}`;
-  }, [day]);
-  const waiting = useMemo(() => manifest?.approvals.filter((a) => a.status === "pending").length ?? 0, [manifest]);
+  const go = useCallback(
+    (tab: Tab, d = day) => {
+      location.hash = tab === "evals" || !d ? `/${tab}` : `/${tab}/${d}`;
+    },
+    [day],
+  );
+  const waiting = useMemo(
+    () => manifest?.approvals.filter((a) => a.status === "pending").length ?? 0,
+    [manifest],
+  );
 
   if (error) return <main className="fatal">Could not load the console data: {error}</main>;
   if (!manifest || !day) return <main className="fatal" aria-busy="true" />;
@@ -66,17 +75,38 @@ export function App() {
 
       <nav className="tabs" aria-label="Views">
         {TABS.map((t) => (
-          <button key={t.id} className={route.tab === t.id ? "on" : ""} aria-current={route.tab === t.id ? "page" : undefined} onClick={() => go(t.id)}>
+          <button
+            key={t.id}
+            className={route.tab === t.id ? "on" : ""}
+            aria-current={route.tab === t.id ? "page" : undefined}
+            onClick={() => go(t.id)}
+          >
             {t.label}
             {t.id === "approvals" && waiting > 0 && <span className="count">{waiting}</span>}
           </button>
         ))}
       </nav>
 
-      {route.tab !== "evals" && <DayStrip days={manifest.days} approvals={manifest.approvals} selected={day} onSelect={(d) => go(route.tab, d)} />}
+      {route.tab !== "evals" && (
+        <DayStrip
+          days={manifest.days}
+          approvals={manifest.approvals}
+          selected={day}
+          onSelect={(d) => go(route.tab, d)}
+        />
+      )}
 
       <main className="view">
-        {route.tab === "approvals" && <Approvals manifest={manifest} day={day} live={live} token={token} onChanged={() => (invalidate(), setVersion((v) => v + 1))} onOpenDay={(d) => go("approvals", d)} />}
+        {route.tab === "approvals" && (
+          <Approvals
+            manifest={manifest}
+            day={day}
+            live={live}
+            token={token}
+            onChanged={() => (invalidate(), setVersion((v) => v + 1))}
+            onOpenDay={(d) => go("approvals", d)}
+          />
+        )}
         {route.tab === "timeline" && <Timeline day={day} key={`t${day}${version}`} />}
         {route.tab === "report" && <Report day={day} key={`r${day}${version}`} />}
         {route.tab === "evals" && <Evals />}
@@ -84,8 +114,10 @@ export function App() {
 
       <footer className="foot">
         <p>
-          Sample data: six weeks of an industrial distributor's late purchase-order lines and supplier replies. Company names use reserved <code>.example</code> domains.
-          {manifest.source === "test-model" && " This copy was produced by the test model, a deterministic rules-based stand-in for Claude, so tokens and cost read zero."}
+          Sample data: six weeks of an industrial distributor's late purchase-order lines and supplier
+          replies. Company names use reserved <code>.example</code> domains.
+          {manifest.source === "test-model" &&
+            " This copy was produced by the test model, a deterministic rules-based stand-in for Claude, so tokens and cost read zero."}
         </p>
         <a href="https://github.com/isaiahbjork/handrail">github.com/isaiahbjork/handrail</a>
       </footer>

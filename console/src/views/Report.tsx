@@ -37,7 +37,9 @@ export function Report({ day }: { day: string }) {
       <section className="summary">
         <p className="label">Summary, written by the agent</p>
         <p>{r.summary}</p>
-        <p className="muted small">Every number and table on this page comes from the records, not from the summary.</p>
+        <p className="muted small">
+          Every number and table on this page comes from the records, not from the summary.
+        </p>
       </section>
 
       {r.needs_person.length > 0 && (
@@ -47,7 +49,10 @@ export function Report({ day }: { day: string }) {
             {r.needs_person.map((n, i) => (
               <li key={i}>
                 <span className="mono">{n.line ?? "message"}</span>
-                <span className="muted">{n.supplier}{n.day !== day ? `, since ${n.day}` : ""}</span>
+                <span className="muted">
+                  {n.supplier}
+                  {n.day !== day ? `, since ${n.day}` : ""}
+                </span>
                 <p>{n.why}</p>
               </li>
             ))}
@@ -112,7 +117,17 @@ export function Report({ day }: { day: string }) {
                   <td>{l.customer}</td>
                   <td className="mono">{l.promised}</td>
                   <td className="num mono">{l.days_late}</td>
-                  <td className={l.status === "flagged for a person" ? "warn" : l.status === "no reply yet" ? "muted" : undefined}>{l.status}</td>
+                  <td
+                    className={
+                      l.status === "flagged for a person"
+                        ? "warn"
+                        : l.status === "no reply yet"
+                          ? "muted"
+                          : undefined
+                    }
+                  >
+                    {l.status}
+                  </td>
                   <td className="mono muted">{l.last_chased ?? "-"}</td>
                 </tr>
               ))}
