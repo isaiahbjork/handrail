@@ -11,7 +11,7 @@ import { startServer } from "../../src/server.ts";
 import { lateOrdersAgent } from "./agent.ts";
 import { HERE, loadOperator, RECORDINGS, runDay, tapeFor, Workspace, type Mode } from "./day.ts";
 import { evaluate, loadGolden } from "./eval.ts";
-import { exportForConsole } from "./export.ts";
+import { consoleDay, consoleManifest, exportForConsole } from "./export.ts";
 import { createOrdersServer } from "./mcp.ts";
 import { reportMarkdown, type MorningReport } from "./report.ts";
 import { Store } from "./store.ts";
@@ -117,7 +117,7 @@ async function main(): Promise<number> {
       const ws = new Workspace(wsDir(name));
       const report = await evaluate(ws, loadGolden(), sourceOf(name));
       const out = resolve(flags.out ?? "console/public/data");
-      exportForConsole(ws, out, { source: name === "sample" ? "test-model" : "recorded", label: labelOf(name) }, report);
+      exportForConsole(ws, out, { source: name === "sample" ? "test-model" : "recorded", label: labelOf(name), live: false }, report);
       console.log(`Wrote ${out}`);
       return 0;
     }
@@ -136,8 +136,10 @@ async function runAll(mode: Mode, name: string): Promise<number> {
   const operator = loadOperator();
   const maxTotal = Number(process.env.HANDRAIL_RECORD_MAX_USD ?? 10);
   let total = 0;
-  for (const day of ws.data.days().filter((d) => !flags.through || d <= flags.through)) {
-    const r = await runDay(ws, day, { mode, operator, tapePath: mode === "record" ? tapeFor(RECORDINGS, day) : undefined });
+  const days = ws.data.days().filter((d) => !flags.through || d <= flags.through);
+  for (const day of days) {
+    // The last morning's drafts are left for a person, so the console opens on a live inbox.
+    const r = await runDay(ws, day, { mode, operator: day === days.at(-1) ? undefined : operator, tapePath: mode === "record" ? tapeFor(RECORDINGS, day) : undefined });
     total += r.run.cost_usd;
     console.log(`${day}  ${r.run.status.padEnd(9)} ${String(r.run.turns).padStart(2)} turns  ${String(r.run.tool_calls).padStart(3)} tool calls  ${String(r.approvals.length).padStart(2)} drafts  ${money(r.run.cost_usd)}`);
     if (r.run.status !== "completed") return 1;
@@ -222,7 +224,10 @@ function serveConsole(name: string, port: number): number {
     staticDir: resolve("console/dist"),
     decide: (id, input) => decide(id, input, { ledger: ws.ledger, tools: lateOrdersAgent.tools, app: ws.appForApproval(id) }),
     routes(app) {
-      app.get("/api/report/:day", (c) => c.json(ws.store.report(c.req.param("day"))));
+      // The same shapes the static export writes, built live from the workspace.
+      app.get("/data/manifest.json", (c) => c.json(consoleManifest(ws, { source: name === "sample" ? "test-model" : name === "live" ? "live" : "recorded", label: labelOf(name), live: true })));
+      app.get("/data/runs/:file", (c) => c.json(consoleDay(ws, c.req.param("file").replace(/\.json$/, ""))));
+      app.get("/data/eval.json", async (c) => c.json(await evaluate(ws, loadGolden(), sourceOf(name))));
     },
     async mcp(request) {
       const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
@@ -244,7 +249,8 @@ function readOnly(name: string) {
 }
 
 const sourceOf = (name: string) => (name === "sample" ? "sample data, test model" : name === "replay" ? "recorded run, replayed" : `${name} workspace`);
-const labelOf = (name: string) => (name === "sample" ? "Sample data, test model (deterministic rules, not Claude)" : "Recorded run (Claude), replayed");
+const labelOf = (name: string) =>
+  name === "sample" ? "Sample data · test model (deterministic rules, not Claude)" : name === "live" ? "Live workspace" : "Sample data · recorded Claude run, replayed";
 
 function need(value: string | undefined, usage: string): string {
   if (!value) throw new Error(`Usage: ${usage}`);
