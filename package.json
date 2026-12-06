@@ -9,14 +9,17 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p console",
     "test": "vitest run",
     "test:watch": "vitest",
     "late-orders": "tsx examples/late-orders/cli.ts",
     "sample": "tsx examples/late-orders/cli.ts sample",
     "eval": "tsx examples/late-orders/cli.ts eval",
     "replay": "tsx examples/late-orders/cli.ts replay",
-    "record": "tsx examples/late-orders/cli.ts record"
+    "record": "tsx examples/late-orders/cli.ts record",
+    "console:build": "vite build console",
+    "console:dev": "vite console",
+    "serve": "tsx examples/late-orders/cli.ts serve"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
@@ -35,6 +38,11 @@
     "@types/mailparser": "^3.9.0",
     "@types/node": "^22.20.7",
     "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tsx": "^4.23.15",
     "typescript": "5.9",
     "vite": "^8.4.1",
