@@ -22,6 +22,10 @@ export interface LateOrdersApp {
   listed: Set<string>;
   /** Follow-ups queued for approval in a run, for the report. */
   drafts: (runId: string) => Array<{ supplier_id: string; lines: string[]; subject: string }>;
+  /** Lines in follow-ups that are still waiting for a person. They are not drafted again. */
+  waiting: () => Set<string>;
+  /** The clock for sending: real time in live use, a fixed morning in test, record and replay runs. */
+  now: () => Date;
 }
 
 type Ctx = ToolContext<LateOrdersApp>;
@@ -41,6 +45,14 @@ async function message(app: LateOrdersApp, id: string): Promise<InboundMessage> 
   return found;
 }
 
+/**
+ * The supplier a message comes from, matched by domain. A message whose mail server reported a
+ * failed DKIM/SPF check is never treated as coming from a supplier.
+ */
+function senderOf(app: LateOrdersApp, m: InboundMessage): Supplier | null {
+  return m.authenticated === false ? null : app.data.supplierFor(m.from);
+}
+
 /** The sender's local calendar date: what "Thursday" and "next week" are relative to. */
 function senderDay(m: InboundMessage, supplier: Supplier | null, fallbackZone: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: supplier?.timezone ?? fallbackZone }).format(m.date);
@@ -51,7 +63,7 @@ function openLinesFor(app: LateOrdersApp, supplierId: string): LateLine[] {
 }
 
 function lineFor(app: LateOrdersApp, m: InboundMessage, po: string, line: number): LateLine {
-  const supplier = app.data.supplierFor(m.from);
+  const supplier = senderOf(app, m);
   if (!supplier) throw new ToolError(`${m.from} is not a supplier, so no line can be updated from this message. Flag it if a person should see it.`);
   const found = openLinesFor(app, supplier.id).find((l) => l.po === po && l.line === line);
   if (!found) throw new ToolError(`${po}/${line} is not an open late line for ${supplier.name}. If the email is about another PO, flag the message instead.`);
@@ -60,8 +72,9 @@ function lineFor(app: LateOrdersApp, m: InboundMessage, po: string, line: number
 
 function candidates(app: LateOrdersApp) {
   const bySupplier = new Map<string, LateLine[]>();
+  const waiting = app.waiting();
   for (const l of app.data.lateLines(app.day)) {
-    if (app.store.needsFollowUp(l, app.data.supplier(l.supplier_id), app.day)) {
+    if (!waiting.has(lineKey(l)) && app.store.needsFollowUp(l, app.data.supplier(l.supplier_id), app.day)) {
       bySupplier.set(l.supplier_id, [...(bySupplier.get(l.supplier_id) ?? []), l]);
     }
   }
@@ -80,7 +93,7 @@ export const listNewReplies = defineTool<LateOrdersApp, Record<string, never>>({
     return msgs.map((m) => ({
       message_id: m.id,
       from: m.from,
-      supplier_id: app.data.supplierFor(m.from)?.id ?? null,
+      supplier_id: senderOf(app, m)?.id ?? null,
       subject: m.subject,
       received: m.date.toISOString(),
     }));
@@ -96,7 +109,7 @@ export const readReplyTool = defineTool<LateOrdersApp, { message_id: string }>({
   async run({ message_id }, ctx: Ctx) {
     const { app } = ctx;
     const m = await message(app, message_id);
-    const supplier = app.data.supplierFor(m.from);
+    const supplier = senderOf(app, m);
     const open = supplier ? openLinesFor(app, supplier.id) : [];
     const day = senderDay(m, supplier, app.timeZone);
     const reading = await readReply(
@@ -141,7 +154,7 @@ export const recordLineUpdate = defineTool<LateOrdersApp, z.infer<typeof Update>
     const [po, ln] = u.line.split("/") as [string, string];
     const line = lineFor(app, m, po, Number(ln));
     if (!quoteFound(u.quote, m.text)) throw new ToolError("The quote is not in the email. Copy the supporting sentence exactly, or flag the message.");
-    const problems = dateProblems(u, senderDay(m, app.data.supplierFor(m.from), app.timeZone));
+    const problems = dateProblems(u, senderDay(m, senderOf(app, m), app.timeZone));
     if (problems.length) throw new ToolError(problems.join("; "));
     if (u.kind === "reason" && !u.delay_reason) throw new ToolError("kind=reason needs delay_reason.");
     const event = app.store.addEvent({
@@ -158,7 +171,7 @@ export const recordLineUpdate = defineTool<LateOrdersApp, z.infer<typeof Update>
       message_id: m.id,
       quote: u.quote,
     });
-    return { recorded: lineKey(line), status: app.store.describe(event) };
+    return { recorded: lineKey(line), status: app.store.describeEvent(event) };
   },
 });
 
@@ -182,7 +195,7 @@ export const flagForReview = defineTool<LateOrdersApp, { message_id: string; lin
       po = line.po;
       ln = line.line;
     }
-    const source = app.data.supplierFor(m.from)?.name ?? m.from;
+    const source = senderOf(app, m)?.name ?? m.from;
     app.store.addFlag({ run_id: runId, day: app.day, message_id: m.id, source, po, line: ln, why: f.why });
     return { flagged: f.line ?? m.id };
   },
@@ -235,21 +248,26 @@ export const draftFollowup = defineTool<LateOrdersApp, z.infer<typeof Draft>>({
     const due = candidates(app).get(d.supplier_id);
     if (!due) throw new ToolError(`${d.supplier_id} has no lines that need a follow-up today.`);
     const supplier = app.data.supplier(d.supplier_id);
-    if (!d.to.toLowerCase().includes(supplier.email.toLowerCase())) throw new ToolError(`Send it to ${supplier.contact} <${supplier.email}>.`);
+    const addresses = d.to.match(/[^\s<>,;"']+@[^\s<>,;"']+/g) ?? [];
+    if (addresses.length !== 1 || addresses[0]!.toLowerCase() !== supplier.email.toLowerCase()) {
+      throw new ToolError(`Send it to ${supplier.contact} <${supplier.email}> and nobody else.`);
+    }
     const extra = d.lines.filter((k) => !due.some((l) => lineKey(l) === k));
     if (extra.length) throw new ToolError(`These lines do not need a follow-up today: ${extra.join(", ")}.`);
     const missing = due.filter((l) => !d.lines.includes(lineKey(l))).map(lineKey);
     if (missing.length) throw new ToolError(`The email leaves out lines that need a follow-up: ${missing.join(", ")}.`);
   },
   preview: (d) => ({ to: d.to, subject: d.subject, body: d.body, lines: d.lines }),
+  editable: ["subject", "body"],
   async run(d, { app }: Ctx) {
-    // Sent at the start of the business day it was approved on, so replays produce the same message id.
-    const date = zonedInstant(app.day, "09:00", app.timeZone);
+    const date = app.now();
     const sent = await app.outbox.send({ from: app.from, to: d.to, subject: d.subject, text: d.body, date });
+    // The chase counts from the day it was actually sent, in the distributor's time zone.
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: app.timeZone }).format(date);
     app.store.addChases(
       d.lines.map((k) => {
         const [po, line] = k.split("/") as [string, string];
-        return { day: app.day, supplier_id: d.supplier_id, po, line: Number(line), message_id: sent.messageId };
+        return { day, supplier_id: d.supplier_id, po, line: Number(line), message_id: sent.messageId };
       }),
     );
     return { sent: true, message_id: sent.messageId };

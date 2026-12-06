@@ -95,7 +95,7 @@ export function createOrdersServer(data: SampleData, store: Store, asOf: string)
         supplier_updates: store
           .events(at)
           .filter((e) => e.day <= asOf)
-          .map((e) => ({ day: e.day, status: store.describe(e), quote: e.quote, message_id: e.message_id })),
+          .map((e) => ({ day: e.day, status: store.describeEvent(e), quote: e.quote, message_id: e.message_id })),
         flags: store
           .flags()
           .filter((f) => f.po === po && f.line === Number(ln) && f.day <= asOf)

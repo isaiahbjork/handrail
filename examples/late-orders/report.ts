@@ -67,7 +67,7 @@ export function buildReport(app: LateOrdersApp, summary: string, runId: string):
   const updates = store.events({ day }).map((e) => ({
     line: `${e.po}/${e.line}`,
     supplier: supplierName(supplierOf(e.po) ?? ""),
-    status: store.describe(e),
+    status: store.describeEvent(e),
     quote: e.quote,
     message_id: e.message_id,
   }));

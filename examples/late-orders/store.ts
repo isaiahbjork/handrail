@@ -182,7 +182,8 @@ export class Store {
   /**
    * The follow-up rule. A late line is chased when nobody owns it (no line flag), it has no
    * date that is still in play (ship date or window end plus the supplier's transit days), and
-   * it was not chased in the last CHASE_EVERY_BUSINESS_DAYS business days.
+   * it was not chased in the last CHASE_EVERY_BUSINESS_DAYS business days. Lines already in a
+   * draft waiting for approval are left out by the caller.
    */
   needsFollowUp(line: LateLine, supplier: Supplier, day: string): boolean {
     const { latest, flagged } = this.status(line);
@@ -193,14 +194,19 @@ export class Store {
     return !last || businessDaysBetween(last, day) >= CHASE_EVERY_BUSINESS_DAYS;
   }
 
+  /** One recorded update, as it read when it was recorded. */
+  describeEvent(e: LineEvent): string {
+    if (e.kind === "date") return `ships ${e.ship_date}`;
+    if (e.kind === "window") return `ships ${e.window_start} to ${e.window_end} (not firm)`;
+    if (e.kind === "shipped") return `shipped ${e.ship_date}`;
+    return `delayed: ${e.reason}`;
+  }
+
+  /** A line's current status: its newest update, unless a person owns it. */
   describe(line: { po: string; line: number }): string {
     const { latest, flagged } = this.status(line);
     if (flagged) return "flagged for a person";
-    if (!latest) return "no reply yet";
-    if (latest.kind === "date") return `ships ${latest.ship_date}`;
-    if (latest.kind === "window") return `ships ${latest.window_start} to ${latest.window_end} (not firm)`;
-    if (latest.kind === "shipped") return `shipped ${latest.ship_date}`;
-    return `delayed: ${latest.reason}`;
+    return latest ? this.describeEvent(latest) : "no reply yet";
   }
 }
 
