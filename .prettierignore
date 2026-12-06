@@ -8,3 +8,4 @@ examples/late-orders/evals/golden.yaml
 docs
 package-lock.json
 *.md
+examples/late-orders/operator.yaml

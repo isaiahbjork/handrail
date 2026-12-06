@@ -25,7 +25,7 @@ The follow-up rule: a late line is chased when no person owns it (no line flag),
 
 ## The sample data
 
-[`fixtures/`](fixtures) holds six weeks of a distributor's records: 30 business days from 2026-10-19 to 2026-11-30 (Thanksgiving skipped), 8 suppliers, 222 purchase-order lines, a late-lines CSV per day derived from the order history, and a Maildir with 43 inbound messages. [`evals/golden.yaml`](evals/golden.yaml) has the expected decision for every line of every message (61) and every expected follow-up (43).
+[`fixtures/`](fixtures) holds six weeks of a distributor's records: 30 business days from 2026-10-19 to 2026-11-30 (Thanksgiving skipped), 8 suppliers, 222 purchase-order lines, a late-lines CSV per day derived from the order history, and a Maildir with 43 inbound messages. [`evals/golden.yaml`](evals/golden.yaml) has the expected decision for every line of every message (61), the 2 messages that must be flagged, and every expected follow-up (43): 106 in all.
 
 About half the messages are routine. The rest are the cases that break naive agents:
 
@@ -59,6 +59,7 @@ npm run late-orders -- report 2026-11-05    # that morning's report as Markdown
 npm run late-orders -- approvals            # drafts waiting for a decision
 npm run late-orders -- approve <id> --body edited.txt
 npm run late-orders -- reject <id> --note "Calling them instead."
+npm run late-orders -- release <id>         # an approval stuck mid-send goes back to pending
 npm run serve                               # console + approvals API + MCP over HTTP
 npm run late-orders -- mcp                  # MCP on stdio, for Claude Desktop
 ```
@@ -75,6 +76,8 @@ Point `--data` (or `HANDRAIL_DATA`) at a folder with the same layout as [`fixtur
 | `orders.csv` | `po, line, supplier_id, sku, description, qty, uom, ordered, promised, status, received, cancelled, customer, sales_order` |
 | `late-lines/YYYY-MM-DD.csv` | one per business day, as your ERP exports it: `po, line, supplier_id, supplier, sku, description, qty_open, uom, promised, days_late, customer, sales_order` |
 | `maildir/` | the purchasing inbox for the same weeks (`cur/` and `new/`), or use `MAIL_ADAPTER=imap` |
+
+With `--data`, `record` keeps its tapes in `.handrail/recorded/tapes` (gitignored), so your mail never lands in the repo. The business itself is still Harbor Line Supply's: the system prompt in [`agent.ts`](agent.ts) names the company and the buyer, and [`day.ts`](day.ts) and [`data.ts`](data.ts) fix the time zone, the 07:00 cutoff and the holiday list. Change those for your business.
 
 Then the same steps as the sample: run the days with `npm run late-orders -- sample --data DIR` to check the plumbing, label a `golden.yaml` for a week or two of real replies (`eval --golden FILE`), record with Claude, and compare the eval scores before anyone relies on it.
 

@@ -1,21 +1,15 @@
-# How the approvals in recorded runs were decided. Anything not listed is approved as drafted.
-# approve + append: the approver added a sentence before approving. reject: not sent.
+# How approvals are decided in unattended runs (sample and record). Anything not listed is approved as drafted.
+# approve + append: the approver added this sentence before approving. reject: not sent, with the note.
 decisions:
-  - {
-      day: 2026-10-19,
-      supplier: OST,
-      action: approve,
-      append: "Please confirm each dispatch date in writing, per position.",
-    }
-  - {
-      day: 2026-11-02,
-      supplier: MAR,
-      action: reject,
-      note: Tasha is out this week. I will call Marlow myself.,
-    }
-  - {
-      day: 2026-11-17,
-      supplier: TAN,
-      action: approve,
-      append: Please include tracking numbers once these ship.,
-    }
+  - day: 2026-10-19
+    supplier: OST
+    action: approve
+    append: Please confirm each dispatch date in writing, per position.
+  - day: 2026-11-02
+    supplier: MAR
+    action: reject
+    note: Tasha is out this week. I will call Marlow myself.
+  - day: 2026-11-17
+    supplier: TAN
+    action: approve
+    append: Please include tracking numbers once these ship.
