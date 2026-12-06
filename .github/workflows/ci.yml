@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Eval gate (sample data, test model)
+        run: |
+          npm run sample
+          npm run eval -- --gate
+      - name: Replay and gate the recorded run, when there is one
+        run: |
+          if ls examples/late-orders/recordings/*.jsonl >/dev/null 2>&1; then
+            npm run replay
+            npm run eval -- --ws replay --gate
+          else
+            echo "No recorded run committed yet."
+          fi
