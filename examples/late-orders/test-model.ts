@@ -72,7 +72,8 @@ const candidatesCall = (): Call => ({ name: "get_followup_candidates", input: { 
 function publishCall(msgs: Anthropic.MessageParam[]): Call {
   const all = msgs.flatMap((m) => blocks(m)).filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
   const count = (name: string) => all.filter((b) => b.name === name).length;
-  const summary = `Processed ${count("read_reply")} replies: ${count("record_line_update")} line updates recorded, ${count("flag_for_review")} items flagged for review. ${count("draft_followup")} follow-ups are waiting for approval.`;
+  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
+  const summary = `Read ${n(count("read_reply"), "reply", "replies")}: ${n(count("record_line_update"), "line update", "line updates")} recorded, ${n(count("flag_for_review"), "item", "items")} flagged for review. ${n(count("draft_followup"), "follow-up is", "follow-ups are")} waiting for approval.`;
   return { name: "publish_report", input: { reason: "Everything for today is recorded and drafted.", summary } };
 }
 
@@ -131,10 +132,11 @@ function draftFor(c: Candidate): Call {
     const known = l.known === "no reply yet" ? "" : ` (last update: ${l.known})`;
     return `- ${po} line ${ln}, ${l.sku} ${l.description}, ${l.qty_open}, promised ${l.promised}${known}`;
   });
-  const body = `Hi ${first},\n\nThese lines are past their promised date. Could you send a firm ship date for each?\n\n${rows.join("\n")}\n\nThanks,\nDana Ortiz\nPurchasing, Harbor Line Supply`;
+  const ask = rows.length === 1 ? "This line is past its promised date. Could you send a firm ship date?" : "These lines are past their promised dates. Could you send a firm ship date for each?";
+  const body = `Hi ${first},\n\n${ask}\n\n${rows.join("\n")}\n\nThanks,\nDana Ortiz\nPurchasing, Harbor Line Supply`;
   return {
     name: "draft_followup",
-    input: { reason: "These lines need a follow-up today.", supplier_id: c.supplier_id, to: c.to, subject: `Ship dates for PO ${pos.join(", ")}`, body, lines: c.lines.map((l) => l.line) },
+    input: { reason: `${c.lines.length === 1 ? "This line needs" : `These ${c.lines.length} lines need`} a follow-up today.`, supplier_id: c.supplier_id, to: c.to, subject: `Ship dates for PO ${pos.join(", ")}`, body, lines: c.lines.map((l) => l.line) },
   };
 }
 
