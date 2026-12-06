@@ -140,4 +140,4 @@ console/                React console (static build on GitHub Pages; live agains
 test/                   unit tests, MCP and server tests, and a 30-day end-to-end run plus exact replay
 ```
 
-MIT license.
+MIT license. Built by [Isaiah Bjorklund](https://isaiahbjork.com).
