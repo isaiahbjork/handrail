@@ -47,7 +47,11 @@ export interface Tape {
     call: () => Promise<Anthropic.Message>,
   ): Promise<{ response: Anthropic.Message; latencyMs: number }>;
   tool(name: string, input: unknown, run: () => Promise<unknown>): Promise<unknown>;
-  /** Records a decision, or in replay returns the next recorded one (null when there are none left). */
+  /**
+   * Record mode: records `live`. Replay mode: with no argument, returns the next recorded decision
+   * (null when there are none left); with an argument, does nothing, because the decision being
+   * applied came off the tape already.
+   */
   decision(live?: Decision): Decision | null;
   close(): void;
 }
@@ -198,7 +202,9 @@ export function replayTape(path: string): Tape {
       }
       return result;
     },
-    decision() {
+    decision(live) {
+      // decide() reports the decision it is applying; the runner already took it off the tape.
+      if (live) return live;
       const entry = entries[cursor];
       if (entry?.type !== "decision") return null;
       cursor += 1;
