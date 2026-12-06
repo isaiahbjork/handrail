@@ -24,6 +24,11 @@ export interface Tool<App = unknown, Input = any> {
   input: z.ZodType<Input>;
   policy: Policy;
   run(input: Input, ctx: ToolContext<App>): Promise<unknown> | unknown;
+  /**
+   * Runs before the call executes or is queued. Throw ToolError to send the model back with a
+   * reason, so a person never has to review a draft that could not be carried out.
+   */
+  check?(input: Input, ctx: ToolContext<App>): Promise<void> | void;
   /** What the approver sees for a queued call (an email, a refund). Defaults to the input. */
   preview?(input: Input): unknown;
 }

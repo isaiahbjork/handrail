@@ -1,0 +1,8 @@
+po,line,supplier_id,supplier,sku,description,qty_open,uom,promised,days_late,customer,sales_order
+PO-10405,1,OST,Ostrava Bearing Works,6204-2RS,"Deep groove ball bearing 6204, sealed",200,EA,2026-10-14,6,STOCK,STOCK
+PO-10405,2,OST,Ostrava Bearing Works,6306-ZZ,"Deep groove ball bearing 6306, shielded",120,EA,2026-10-14,6,Northwind Mechanical,SO-48207
+PO-10405,3,OST,Ostrava Bearing Works,22216-EK,"Spherical roller bearing 22216, tapered bore",6,EA,2026-10-14,6,Northwind Mechanical,SO-48208
+PO-10409,1,PIN,Pinecrest Hydraulics,HC-2.5X10-TR,Tie-rod cylinder 2.5 bore x 10 stroke,4,EA,2026-10-15,5,Ridgeline HVAC,SO-48213
+PO-10409,2,PIN,Pinecrest Hydraulics,HF-075-4SH,"Hose assembly 3/4 in, 4SH, 48 in",24,EA,2026-10-15,5,Ridgeline HVAC,SO-48214
+PO-10412,1,KES,Kessler Fasteners,HHCS-1/2-13X2-ZP,"Hex cap screw 1/2-13 x 2, zinc",400,EA,2026-10-16,4,Acme Fabrication,SO-48201
+PO-10412,2,KES,Kessler Fasteners,NYLN-3/8-16,Nylon insert lock nut 3/8-16,1000,EA,2026-10-16,4,Acme Fabrication,SO-48202

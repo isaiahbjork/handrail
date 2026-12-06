@@ -1,0 +1,15 @@
+po,line,supplier_id,supplier,sku,description,qty_open,uom,promised,days_late,customer,sales_order
+PO-10433,1,HAL,Halvorsen Valve,BFV-4-LUG-EPDM,"Butterfly valve 4 in, lug, EPDM seat",8,EA,2026-11-02,22,Ridgeline HVAC,SO-48234
+PO-10441,1,OST,Ostrava Bearing Works,NU2208-ECP,Cylindrical roller bearing NU2208,12,EA,2026-11-09,15,Summit Packaging Co.,SO-48211
+PO-10441,2,OST,Ostrava Bearing Works,32010-X,Tapered roller bearing 32010,12,EA,2026-11-09,15,Summit Packaging Co.,SO-48212
+PO-10451,1,MAR,Marlow Electrical Supply,WP-GFCI-20,Weather-resistant GFCI receptacle 20A,50,EA,2026-11-13,11,Lakeshore Controls,SO-48222
+PO-10454,1,DUA,Duarte Packaging,EDGE-2X2X48,Edge protector 2x2x48,25,BDL,2026-11-13,11,Summit Packaging Co.,SO-48243
+PO-10455,1,TAN,Tanaka Precision,HGH20CA,Linear guide block 20 mm,16,EA,2026-11-16,8,Granite State Ag,SO-48227
+PO-10455,2,TAN,Tanaka Precision,BK12,"Ball screw support unit, fixed side",16,EA,2026-11-16,8,Granite State Ag,SO-48228
+PO-10457,1,HAL,Halvorsen Valve,CV-1-SWING-BR,"Swing check valve 1 in, bronze",30,EA,2026-11-16,8,Northwind Mechanical,SO-48236
+PO-10459,1,KES,Kessler Fasteners,ANC-1/2X4-WDG,Wedge anchor 1/2 x 4,300,EA,2026-11-17,7,Ridgeline HVAC,SO-48205
+PO-10462,1,DUA,Duarte Packaging,PLT-48X40-HT,"Pallet 48x40, heat treated",100,EA,2026-11-18,6,Summit Packaging Co.,SO-48232
+PO-10463,1,KES,Kessler Fasteners,HHCS-1/2-13X2-ZP,"Hex cap screw 1/2-13 x 2, zinc",800,EA,2026-11-19,5,Acme Fabrication,SO-48248
+PO-10464,1,MAR,Marlow Electrical Supply,PVC-S40-1-10,"PVC schedule 40, 1 in x 10 ft",150,EA,2026-11-19,5,Summit Packaging Co.,SO-48223
+PO-10466,1,BRN,Brennan Steel Products,TS-2X2X188-24,Square tube 2 x 2 x 3/16 x 24 ft,30,EA,2026-11-20,4,Northwind Mechanical,SO-48240
+PO-10468,1,PIN,Pinecrest Hydraulics,PV-16-RH,"Piston pump 16 cc, RH rotation",2,EA,2026-11-23,1,Acme Fabrication,SO-48217

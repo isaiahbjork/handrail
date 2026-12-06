@@ -1,0 +1,19 @@
+po,line,supplier_id,supplier,sku,description,qty_open,uom,promised,days_late,customer,sales_order
+PO-10428,1,OST,Ostrava Bearing Works,UCP205-16,Pillow block unit 1 in bore,40,EA,2026-10-30,18,Granite State Ag,SO-48209
+PO-10428,2,OST,Ostrava Bearing Works,6204-2RS,"Deep groove ball bearing 6204, sealed",60,EA,2026-10-30,18,Granite State Ag,SO-48210
+PO-10433,1,HAL,Halvorsen Valve,BFV-4-LUG-EPDM,"Butterfly valve 4 in, lug, EPDM seat",8,EA,2026-11-02,15,Ridgeline HVAC,SO-48234
+PO-10435,1,OST,Ostrava Bearing Works,6306-ZZ,"Deep groove ball bearing 6306, shielded",80,EA,2026-11-03,14,STOCK,STOCK
+PO-10439,1,TAN,Tanaka Precision,SFU1605-600,Ball screw 16 mm x 5 lead x 600 mm,6,EA,2026-11-05,12,Granite State Ag,SO-48226
+PO-10441,1,OST,Ostrava Bearing Works,NU2208-ECP,Cylindrical roller bearing NU2208,12,EA,2026-11-09,8,Summit Packaging Co.,SO-48211
+PO-10441,2,OST,Ostrava Bearing Works,32010-X,Tapered roller bearing 32010,12,EA,2026-11-09,8,Summit Packaging Co.,SO-48212
+PO-10443,1,DUA,Duarte Packaging,TAPE-2-110Y,Packing tape 2 in x 110 yd,20,CS,2026-11-06,11,Summit Packaging Co.,SO-48231
+PO-10444,1,HAL,Halvorsen Valve,ACT-PN-DA-60,"Pneumatic actuator, double acting, size 60",6,EA,2026-11-09,8,Lakeshore Controls,SO-48244
+PO-10446,1,PIN,Pinecrest Hydraulics,DCV-D03-24V,"Directional valve D03, 24 VDC",6,EA,2026-11-11,6,Acme Fabrication,SO-48215
+PO-10446,2,PIN,Pinecrest Hydraulics,RV-SAE8-3000,"Relief valve SAE-8, 3000 psi",6,EA,2026-11-11,6,Acme Fabrication,SO-48216
+PO-10448,1,TAN,Tanaka Precision,LM20UU,Linear bushing 20 mm,40,EA,2026-11-10,7,Acme Fabrication,SO-48246
+PO-10449,1,BRN,Brennan Steel Products,ANG-2X2X025-20,Angle 2 x 2 x 1/4 x 20 ft,80,EA,2026-11-10,7,Ridgeline HVAC,SO-48239
+PO-10451,1,MAR,Marlow Electrical Supply,WP-GFCI-20,Weather-resistant GFCI receptacle 20A,50,EA,2026-11-13,4,Lakeshore Controls,SO-48222
+PO-10454,1,DUA,Duarte Packaging,EDGE-2X2X48,Edge protector 2x2x48,25,BDL,2026-11-13,4,Summit Packaging Co.,SO-48243
+PO-10455,1,TAN,Tanaka Precision,HGH20CA,Linear guide block 20 mm,16,EA,2026-11-16,1,Granite State Ag,SO-48227
+PO-10455,2,TAN,Tanaka Precision,BK12,"Ball screw support unit, fixed side",16,EA,2026-11-16,1,Granite State Ag,SO-48228
+PO-10457,1,HAL,Halvorsen Valve,CV-1-SWING-BR,"Swing check valve 1 in, bronze",30,EA,2026-11-16,1,Northwind Mechanical,SO-48236

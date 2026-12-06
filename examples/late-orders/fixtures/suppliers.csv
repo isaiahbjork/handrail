@@ -1,0 +1,9 @@
+id,name,contact,email,country,timezone,date_style,transit_days
+KES,Kessler Fasteners,Rita Novak,orders@kessler-fasteners.example,US,America/New_York,m/d,2
+OST,Ostrava Bearing Works,Petr Dvořák,export@ostrava-bearings.example,CZ,Europe/Prague,dd.mm.yyyy,8
+PIN,Pinecrest Hydraulics,Josh Ames,josh@pinecrest-hydraulics.example,US,America/Los_Angeles,weekday,3
+MAR,Marlow Electrical Supply,Tasha Greene,tgreene@marlow-electric.example,US,America/New_York,m/d,2
+TAN,Tanaka Precision,Kenji Mori,k.mori@tanaka-precision.example,US,America/Chicago,yyyy/mm/dd,3
+DUA,Duarte Packaging,Lucía Duarte,ventas@duarte-packaging.example,MX,America/Monterrey,dd/mm,4
+HAL,Halvorsen Valve,Erik Lund,elund@halvorsen-valve.example,US,America/Chicago,Mon d,3
+BRN,Brennan Steel Products,Pat Brennan,shipping@brennan-steel.example,US,America/New_York,m/d,2

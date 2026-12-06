@@ -1,0 +1,17 @@
+po,line,supplier_id,supplier,sku,description,qty_open,uom,promised,days_late,customer,sales_order
+PO-10405,3,OST,Ostrava Bearing Works,22216-EK,"Spherical roller bearing 22216, tapered bore",6,EA,2026-10-14,26,Northwind Mechanical,SO-48208
+PO-10418,3,MAR,Marlow Electrical Supply,QO120,Plug-on breaker 1P 20A,60,EA,2026-10-21,19,Northwind Mechanical,SO-48220
+PO-10421,1,TAN,Tanaka Precision,LM20UU,Linear bushing 20 mm,80,EA,2026-10-23,17,Lakeshore Controls,SO-48224
+PO-10421,2,TAN,Tanaka Precision,SBR16-1000,Supported linear rail 16 mm x 1000 mm,10,EA,2026-10-23,17,Lakeshore Controls,SO-48225
+PO-10424,2,DUA,Duarte Packaging,STR-48-80G,"Stretch film 18 in x 1500 ft, 80 ga",40,RL,2026-10-26,14,Summit Packaging Co.,SO-48230
+PO-10428,1,OST,Ostrava Bearing Works,UCP205-16,Pillow block unit 1 in bore,40,EA,2026-10-30,10,Granite State Ag,SO-48209
+PO-10428,2,OST,Ostrava Bearing Works,6204-2RS,"Deep groove ball bearing 6204, sealed",60,EA,2026-10-30,10,Granite State Ag,SO-48210
+PO-10430,1,BRN,Brennan Steel Products,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",40,EA,2026-10-29,11,Acme Fabrication,SO-48237
+PO-10432,1,MAR,Marlow Electrical Supply,EMT-3/4-10,EMT conduit 3/4 in x 10 ft,120,EA,2026-10-30,10,Ridgeline HVAC,SO-48242
+PO-10433,1,HAL,Halvorsen Valve,BFV-4-LUG-EPDM,"Butterfly valve 4 in, lug, EPDM seat",8,EA,2026-11-02,7,Ridgeline HVAC,SO-48234
+PO-10435,1,OST,Ostrava Bearing Works,6306-ZZ,"Deep groove ball bearing 6306, shielded",80,EA,2026-11-03,6,STOCK,STOCK
+PO-10436,1,PIN,Pinecrest Hydraulics,HF-075-4SH,"Hose assembly 3/4 in, 4SH, 48 in",12,EA,2026-11-03,6,Northwind Mechanical,SO-48247
+PO-10437,1,KES,Kessler Fasteners,SHCS-M10X40-129,"Socket head cap screw M10 x 40, 12.9",250,EA,2026-11-04,5,Lakeshore Controls,SO-48203
+PO-10437,2,KES,Kessler Fasteners,FW-5/8-USS,Flat washer 5/8 USS,2000,EA,2026-11-04,5,Lakeshore Controls,SO-48204
+PO-10439,1,TAN,Tanaka Precision,SFU1605-600,Ball screw 16 mm x 5 lead x 600 mm,6,EA,2026-11-05,4,Granite State Ag,SO-48226
+PO-10443,1,DUA,Duarte Packaging,TAPE-2-110Y,Packing tape 2 in x 110 yd,20,CS,2026-11-06,3,Summit Packaging Co.,SO-48231

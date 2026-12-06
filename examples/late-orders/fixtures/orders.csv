@@ -1,0 +1,222 @@
+po,line,supplier_id,sku,description,qty,uom,ordered,promised,status,received,cancelled,customer,sales_order
+PO-10381,1,DUA,RSC-12X10X8-200,"Shipping box 12x10x8, 200# test",20,BDL,2026-09-14,2026-09-24,received,2026-09-21,,Summit Packaging Co.,SO-48249
+PO-10381,2,DUA,TAPE-2-110Y,Packing tape 2 in x 110 yd,500,CS,2026-09-14,2026-09-24,received,2026-09-22,,Summit Packaging Co.,SO-48249
+PO-10382,1,TAN,BK12,"Ball screw support unit, fixed side",50,EA,2026-09-28,2026-10-30,received,2026-10-27,,Granite State Ag,SO-48250
+PO-10382,2,TAN,SBR16-1000,Supported linear rail 16 mm x 1000 mm,500,EA,2026-09-28,2026-10-30,received,2026-10-27,,Granite State Ag,SO-48250
+PO-10382,3,TAN,LM20UU,Linear bushing 20 mm,200,EA,2026-09-28,2026-10-30,received,2026-10-29,,Granite State Ag,SO-48250
+PO-10383,1,HAL,CV-1-SWING-BR,"Swing check valve 1 in, bronze",20,EA,2026-09-01,2026-10-06,received,2026-10-02,,Ridgeline HVAC,SO-48251
+PO-10384,1,TAN,HGH20CA,Linear guide block 20 mm,50,EA,2026-10-13,2026-11-09,received,2026-11-06,,Summit Packaging Co.,SO-48252
+PO-10385,1,PIN,HF-075-4SH,"Hose assembly 3/4 in, 4SH, 48 in",50,EA,2026-10-05,2026-11-03,received,2026-11-03,,STOCK,STOCK
+PO-10385,2,PIN,PV-16-RH,"Piston pump 16 cc, RH rotation",40,EA,2026-10-05,2026-11-03,received,2026-10-29,,STOCK,STOCK
+PO-10385,3,PIN,HF-075-4SH,"Hose assembly 3/4 in, 4SH, 48 in",12,EA,2026-10-05,2026-11-03,received,2026-10-29,,STOCK,STOCK
+PO-10386,1,KES,HHCS-1/2-13X2-ZP,"Hex cap screw 1/2-13 x 2, zinc",500,EA,2026-09-21,2026-10-05,received,2026-09-30,,Acme Fabrication,SO-48253
+PO-10387,1,KES,HHCS-1/2-13X2-ZP,"Hex cap screw 1/2-13 x 2, zinc",10,EA,2026-09-29,2026-10-15,received,2026-10-12,,Summit Packaging Co.,SO-48254
+PO-10388,1,TAN,BK12,"Ball screw support unit, fixed side",12,EA,2026-09-11,2026-10-09,received,2026-10-08,,STOCK,STOCK
+PO-10389,1,BRN,FB-05X3-A36-20,"Flat bar 1/2 x 3 x 20 ft, A36",10,EA,2026-11-02,2026-11-20,received,2026-11-19,,Lakeshore Controls,SO-48255
+PO-10389,2,BRN,TS-2X2X188-24,Square tube 2 x 2 x 3/16 x 24 ft,20,EA,2026-11-02,2026-11-20,received,2026-11-19,,Lakeshore Controls,SO-48255
+PO-10389,3,BRN,FB-05X3-A36-20,"Flat bar 1/2 x 3 x 20 ft, A36",40,EA,2026-11-02,2026-11-20,received,2026-11-20,,Lakeshore Controls,SO-48255
+PO-10390,1,DUA,RSC-12X10X8-200,"Shipping box 12x10x8, 200# test",12,BDL,2026-09-28,2026-11-02,received,2026-10-29,,Summit Packaging Co.,SO-48256
+PO-10391,1,OST,UCP205-16,Pillow block unit 1 in bore,50,EA,2026-10-05,2026-10-20,received,2026-10-15,,Granite State Ag,SO-48257
+PO-10391,2,OST,6204-2RS,"Deep groove ball bearing 6204, sealed",24,EA,2026-10-05,2026-10-20,received,2026-10-20,,Granite State Ag,SO-48257
+PO-10391,3,OST,6306-ZZ,"Deep groove ball bearing 6306, shielded",10,EA,2026-10-05,2026-10-20,received,2026-10-20,,Granite State Ag,SO-48257
+PO-10392,1,TAN,BK12,"Ball screw support unit, fixed side",12,EA,2026-10-12,2026-11-03,received,2026-10-29,,Northwind Mechanical,SO-48258
+PO-10392,2,TAN,SBR16-1000,Supported linear rail 16 mm x 1000 mm,20,EA,2026-10-12,2026-11-03,received,2026-11-02,,Northwind Mechanical,SO-48258
+PO-10392,3,TAN,SFU1605-600,Ball screw 16 mm x 5 lead x 600 mm,200,EA,2026-10-12,2026-11-03,received,2026-10-30,,Northwind Mechanical,SO-48258
+PO-10393,1,MAR,THHN-12-500-BK,"THHN 12 AWG, 500 ft reel, black",500,RL,2026-10-14,2026-11-11,received,2026-11-06,,Summit Packaging Co.,SO-48259
+PO-10393,2,MAR,LB-075,Conduit body LB 3/4 in,100,EA,2026-10-14,2026-11-11,received,2026-11-11,,Summit Packaging Co.,SO-48259
+PO-10393,3,MAR,THHN-12-500-BK,"THHN 12 AWG, 500 ft reel, black",20,RL,2026-10-14,2026-11-11,received,2026-11-06,,Summit Packaging Co.,SO-48259
+PO-10394,1,HAL,CV-1-SWING-BR,"Swing check valve 1 in, bronze",50,EA,2026-10-13,2026-11-05,received,2026-11-04,,Northwind Mechanical,SO-48260
+PO-10394,2,HAL,CV-1-SWING-BR,"Swing check valve 1 in, bronze",20,EA,2026-10-13,2026-11-05,received,2026-11-04,,Northwind Mechanical,SO-48260
+PO-10395,1,MAR,LB-075,Conduit body LB 3/4 in,40,EA,2026-09-01,2026-09-17,received,2026-09-17,,Summit Packaging Co.,SO-48261
+PO-10395,2,MAR,PVC-S40-1-10,"PVC schedule 40, 1 in x 10 ft",40,EA,2026-09-01,2026-09-17,received,2026-09-16,,Summit Packaging Co.,SO-48261
+PO-10396,1,MAR,PVC-S40-1-10,"PVC schedule 40, 1 in x 10 ft",20,EA,2026-09-15,2026-10-15,received,2026-10-13,,Summit Packaging Co.,SO-48262
+PO-10397,1,PIN,DCV-D03-24V,"Directional valve D03, 24 VDC",20,EA,2026-09-02,2026-09-16,received,2026-09-16,,Summit Packaging Co.,SO-48263
+PO-10397,2,PIN,HF-075-4SH,"Hose assembly 3/4 in, 4SH, 48 in",24,EA,2026-09-02,2026-09-16,received,2026-09-14,,Summit Packaging Co.,SO-48263
+PO-10398,1,HAL,CV-1-SWING-BR,"Swing check valve 1 in, bronze",12,EA,2026-09-21,2026-10-16,received,2026-10-14,,Granite State Ag,SO-48264
+PO-10399,1,HAL,BFV-4-LUG-EPDM,"Butterfly valve 4 in, lug, EPDM seat",12,EA,2026-09-11,2026-09-25,received,2026-09-23,,Summit Packaging Co.,SO-48265
+PO-10399,2,HAL,BV-2-316-FP,"Ball valve 2 in, 316 SS, full port",500,EA,2026-09-11,2026-09-25,received,2026-09-22,,Summit Packaging Co.,SO-48265
+PO-10399,3,HAL,ACT-PN-DA-60,"Pneumatic actuator, double acting, size 60",20,EA,2026-09-11,2026-09-25,received,2026-09-22,,Summit Packaging Co.,SO-48265
+PO-10400,1,PIN,DCV-D03-24V,"Directional valve D03, 24 VDC",20,EA,2026-09-14,2026-10-13,received,2026-10-13,,Ridgeline HVAC,SO-48266
+PO-10401,1,BRN,FB-05X3-A36-20,"Flat bar 1/2 x 3 x 20 ft, A36",100,EA,2026-09-09,2026-09-21,received,2026-09-21,,Acme Fabrication,SO-48267
+PO-10401,2,BRN,ANG-2X2X025-20,Angle 2 x 2 x 1/4 x 20 ft,12,EA,2026-09-09,2026-09-21,received,2026-09-21,,Acme Fabrication,SO-48267
+PO-10401,3,BRN,RB-1-1018-12,"Round bar 1 in, 1018, 12 ft",500,EA,2026-09-09,2026-09-21,received,2026-09-18,,Acme Fabrication,SO-48267
+PO-10402,1,OST,6306-ZZ,"Deep groove ball bearing 6306, shielded",200,EA,2026-09-21,2026-10-12,received,2026-10-09,,Granite State Ag,SO-48268
+PO-10402,2,OST,UCP205-16,Pillow block unit 1 in bore,24,EA,2026-09-21,2026-10-12,received,2026-10-12,,Granite State Ag,SO-48268
+PO-10402,3,OST,6204-2RS,"Deep groove ball bearing 6204, sealed",12,EA,2026-09-21,2026-10-12,received,2026-10-09,,Granite State Ag,SO-48268
+PO-10403,1,OST,32010-X,Tapered roller bearing 32010,10,EA,2026-09-28,2026-10-19,received,2026-10-16,,STOCK,STOCK
+PO-10404,1,KES,SHCS-M10X40-129,"Socket head cap screw M10 x 40, 12.9",500,EA,2026-09-02,2026-10-06,received,2026-10-01,,Granite State Ag,SO-48269
+PO-10404,2,KES,CB-3/8-16X1.5-G5,"Carriage bolt 3/8-16 x 1-1/2, grade 5",40,EA,2026-09-02,2026-10-06,received,2026-10-02,,Granite State Ag,SO-48269
+PO-10404,3,KES,FW-5/8-USS,Flat washer 5/8 USS,200,EA,2026-09-02,2026-10-06,received,2026-10-02,,Granite State Ag,SO-48269
+PO-10405,1,OST,6204-2RS,"Deep groove ball bearing 6204, sealed",200,EA,2026-09-16,2026-10-14,received,2026-11-05,,STOCK,STOCK
+PO-10405,2,OST,6306-ZZ,"Deep groove ball bearing 6306, shielded",120,EA,2026-09-25,2026-10-14,received,2026-11-05,,Northwind Mechanical,SO-48207
+PO-10405,3,OST,22216-EK,"Spherical roller bearing 22216, tapered bore",6,EA,2026-09-30,2026-10-14,received,2026-11-09,,Northwind Mechanical,SO-48208
+PO-10406,1,KES,CB-3/8-16X1.5-G5,"Carriage bolt 3/8-16 x 1-1/2, grade 5",100,EA,2026-11-09,2026-12-10,open,,,Summit Packaging Co.,SO-48270
+PO-10406,2,KES,ANC-1/2X4-WDG,Wedge anchor 1/2 x 4,10,EA,2026-11-09,2026-12-10,open,,,Summit Packaging Co.,SO-48270
+PO-10407,1,PIN,RV-SAE8-3000,"Relief valve SAE-8, 3000 psi",10,EA,2026-10-15,2026-11-05,received,2026-11-03,,Granite State Ag,SO-48271
+PO-10408,1,PIN,HC-2.5X10-TR,Tie-rod cylinder 2.5 bore x 10 stroke,200,EA,2026-09-17,2026-09-29,received,2026-09-25,,Acme Fabrication,SO-48272
+PO-10408,2,PIN,HC-2.5X10-TR,Tie-rod cylinder 2.5 bore x 10 stroke,500,EA,2026-09-17,2026-09-29,received,2026-09-28,,Acme Fabrication,SO-48272
+PO-10409,1,PIN,HC-2.5X10-TR,Tie-rod cylinder 2.5 bore x 10 stroke,4,EA,2026-09-30,2026-10-15,received,2026-10-30,,Ridgeline HVAC,SO-48213
+PO-10409,2,PIN,HF-075-4SH,"Hose assembly 3/4 in, 4SH, 48 in",24,EA,2026-09-28,2026-10-15,received,2026-10-26,,Ridgeline HVAC,SO-48214
+PO-10410,1,TAN,LM20UU,Linear bushing 20 mm,50,EA,2026-09-14,2026-10-13,received,2026-10-12,,STOCK,STOCK
+PO-10410,2,TAN,HGH20CA,Linear guide block 20 mm,10,EA,2026-09-14,2026-10-13,received,2026-10-13,,STOCK,STOCK
+PO-10411,1,BRN,TS-2X2X188-24,Square tube 2 x 2 x 3/16 x 24 ft,200,EA,2026-09-29,2026-10-28,received,2026-10-27,,Lakeshore Controls,SO-48273
+PO-10412,1,KES,HHCS-1/2-13X2-ZP,"Hex cap screw 1/2-13 x 2, zinc",400,EA,2026-09-22,2026-10-16,received,2026-10-23,,Acme Fabrication,SO-48201
+PO-10412,2,KES,NYLN-3/8-16,Nylon insert lock nut 3/8-16,1000,EA,2026-09-25,2026-10-16,received,2026-10-27,,Acme Fabrication,SO-48202
+PO-10413,1,KES,CB-3/8-16X1.5-G5,"Carriage bolt 3/8-16 x 1-1/2, grade 5",500,EA,2026-10-28,2026-11-16,received,2026-11-16,,Northwind Mechanical,SO-48274
+PO-10413,2,KES,CB-3/8-16X1.5-G5,"Carriage bolt 3/8-16 x 1-1/2, grade 5",12,EA,2026-10-28,2026-11-16,received,2026-11-11,,Northwind Mechanical,SO-48274
+PO-10414,1,BRN,TS-2X2X188-24,Square tube 2 x 2 x 3/16 x 24 ft,200,EA,2026-09-14,2026-10-13,received,2026-10-13,,Summit Packaging Co.,SO-48275
+PO-10415,1,HAL,BV-2-316-FP,"Ball valve 2 in, 316 SS, full port",12,EA,2026-10-01,2026-10-20,received,2026-11-02,,Granite State Ag,SO-48233
+PO-10416,1,TAN,LM20UU,Linear bushing 20 mm,100,EA,2026-10-26,2026-11-18,received,2026-11-16,,Ridgeline HVAC,SO-48276
+PO-10417,1,OST,6204-2RS,"Deep groove ball bearing 6204, sealed",40,EA,2026-09-24,2026-10-16,received,2026-10-14,,Northwind Mechanical,SO-48277
+PO-10418,1,MAR,THHN-12-500-BK,"THHN 12 AWG, 500 ft reel, black",20,RL,2026-09-28,2026-10-21,received,2026-10-28,,Northwind Mechanical,SO-48218
+PO-10418,2,MAR,EMT-3/4-10,EMT conduit 3/4 in x 10 ft,200,EA,2026-09-30,2026-10-21,received,2026-10-28,,Northwind Mechanical,SO-48219
+PO-10418,3,MAR,QO120,Plug-on breaker 1P 20A,60,EA,2026-09-25,2026-10-21,received,2026-11-10,,Northwind Mechanical,SO-48220
+PO-10418,4,MAR,LB-075,Conduit body LB 3/4 in,100,EA,2026-10-05,2026-10-21,received,2026-11-04,,Northwind Mechanical,SO-48221
+PO-10419,1,KES,ANC-1/2X4-WDG,Wedge anchor 1/2 x 4,24,EA,2026-10-12,2026-11-13,received,2026-11-12,,STOCK,STOCK
+PO-10420,1,KES,FW-5/8-USS,Flat washer 5/8 USS,12,EA,2026-09-22,2026-10-06,received,2026-10-01,,Acme Fabrication,SO-48278
+PO-10421,1,TAN,LM20UU,Linear bushing 20 mm,80,EA,2026-10-01,2026-10-23,received,2026-11-09,,Lakeshore Controls,SO-48224
+PO-10421,2,TAN,SBR16-1000,Supported linear rail 16 mm x 1000 mm,10,EA,2026-09-30,2026-10-23,received,2026-11-10,,Lakeshore Controls,SO-48225
+PO-10422,1,BRN,ANG-2X2X025-20,Angle 2 x 2 x 1/4 x 20 ft,200,EA,2026-11-09,2026-12-09,open,,,Acme Fabrication,SO-48279
+PO-10423,1,TAN,LM20UU,Linear bushing 20 mm,20,EA,2026-11-09,2026-12-08,open,,,Granite State Ag,SO-48280
+PO-10423,2,TAN,SFU1605-600,Ball screw 16 mm x 5 lead x 600 mm,20,EA,2026-11-09,2026-12-08,open,,,Granite State Ag,SO-48280
+PO-10423,3,TAN,BK12,"Ball screw support unit, fixed side",200,EA,2026-11-09,2026-12-08,open,,,Granite State Ag,SO-48280
+PO-10424,1,DUA,RSC-12X10X8-200,"Shipping box 12x10x8, 200# test",30,BDL,2026-09-28,2026-10-26,received,2026-11-06,,Summit Packaging Co.,SO-48229
+PO-10424,2,DUA,STR-48-80G,"Stretch film 18 in x 1500 ft, 80 ga",40,RL,2026-10-12,2026-10-26,received,2026-11-10,,Summit Packaging Co.,SO-48230
+PO-10425,1,TAN,BK12,"Ball screw support unit, fixed side",200,EA,2026-09-14,2026-10-08,received,2026-10-05,,Ridgeline HVAC,SO-48281
+PO-10426,1,KES,FW-5/8-USS,Flat washer 5/8 USS,1500,EA,2026-10-09,2026-10-27,received,2026-11-03,,Northwind Mechanical,SO-48241
+PO-10427,1,DUA,PLT-48X40-HT,"Pallet 48x40, heat treated",100,EA,2026-10-26,2026-11-09,received,2026-11-04,,Lakeshore Controls,SO-48282
+PO-10427,2,DUA,PLT-48X40-HT,"Pallet 48x40, heat treated",40,EA,2026-10-26,2026-11-09,received,2026-11-06,,Lakeshore Controls,SO-48282
+PO-10428,1,OST,UCP205-16,Pillow block unit 1 in bore,40,EA,2026-10-09,2026-10-30,received,2026-11-23,,Granite State Ag,SO-48209
+PO-10428,2,OST,6204-2RS,"Deep groove ball bearing 6204, sealed",60,EA,2026-10-06,2026-10-30,received,2026-11-23,,Granite State Ag,SO-48210
+PO-10429,1,BRN,FB-05X3-A36-20,"Flat bar 1/2 x 3 x 20 ft, A36",50,EA,2026-09-09,2026-09-23,received,2026-09-23,,Summit Packaging Co.,SO-48283
+PO-10429,2,BRN,RB-1-1018-12,"Round bar 1 in, 1018, 12 ft",50,EA,2026-09-09,2026-09-23,received,2026-09-22,,Summit Packaging Co.,SO-48283
+PO-10429,3,BRN,ANG-2X2X025-20,Angle 2 x 2 x 1/4 x 20 ft,100,EA,2026-09-09,2026-09-23,received,2026-09-18,,Summit Packaging Co.,SO-48283
+PO-10430,1,BRN,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",40,EA,2026-10-14,2026-10-29,received,2026-11-11,,Acme Fabrication,SO-48237
+PO-10430,2,BRN,FB-05X3-A36-20,"Flat bar 1/2 x 3 x 20 ft, A36",60,EA,2026-10-13,2026-10-29,received,2026-11-03,,Acme Fabrication,SO-48238
+PO-10431,1,HAL,CV-1-SWING-BR,"Swing check valve 1 in, bronze",50,EA,2026-11-09,2026-12-08,open,,,Granite State Ag,SO-48284
+PO-10431,2,HAL,GV-3-150-CS,"Gate valve 3 in, class 150, carbon steel",12,EA,2026-11-09,2026-12-08,open,,,Granite State Ag,SO-48284
+PO-10432,1,MAR,EMT-3/4-10,EMT conduit 3/4 in x 10 ft,120,EA,2026-10-05,2026-10-30,received,2026-11-09,,Ridgeline HVAC,SO-48242
+PO-10433,1,HAL,BFV-4-LUG-EPDM,"Butterfly valve 4 in, lug, EPDM seat",8,EA,2026-10-05,2026-11-02,received,2026-11-30,,Ridgeline HVAC,SO-48234
+PO-10433,2,HAL,GV-3-150-CS,"Gate valve 3 in, class 150, carbon steel",4,EA,2026-10-07,2026-11-02,cancelled,,2026-11-06,Ridgeline HVAC,SO-48235
+PO-10434,1,HAL,ACT-PN-DA-60,"Pneumatic actuator, double acting, size 60",40,EA,2026-10-23,2026-11-12,received,2026-11-12,,Acme Fabrication,SO-48285
+PO-10435,1,OST,6306-ZZ,"Deep groove ball bearing 6306, shielded",80,EA,2026-10-12,2026-11-03,received,2026-11-23,,STOCK,STOCK
+PO-10436,1,PIN,HF-075-4SH,"Hose assembly 3/4 in, 4SH, 48 in",12,EA,2026-10-19,2026-11-03,received,2026-11-10,,Northwind Mechanical,SO-48247
+PO-10437,1,KES,SHCS-M10X40-129,"Socket head cap screw M10 x 40, 12.9",250,EA,2026-10-12,2026-11-04,received,2026-11-12,,Lakeshore Controls,SO-48203
+PO-10437,2,KES,FW-5/8-USS,Flat washer 5/8 USS,2000,EA,2026-10-12,2026-11-04,received,2026-11-13,,Lakeshore Controls,SO-48204
+PO-10438,1,HAL,ACT-PN-DA-60,"Pneumatic actuator, double acting, size 60",40,EA,2026-09-01,2026-09-25,received,2026-09-25,,Northwind Mechanical,SO-48286
+PO-10438,2,HAL,BFV-4-LUG-EPDM,"Butterfly valve 4 in, lug, EPDM seat",12,EA,2026-09-01,2026-09-25,received,2026-09-24,,Northwind Mechanical,SO-48286
+PO-10439,1,TAN,SFU1605-600,Ball screw 16 mm x 5 lead x 600 mm,6,EA,2026-10-21,2026-11-05,received,2026-11-19,,Granite State Ag,SO-48226
+PO-10440,1,TAN,SBR16-1000,Supported linear rail 16 mm x 1000 mm,40,EA,2026-09-09,2026-10-13,received,2026-10-13,,Granite State Ag,SO-48287
+PO-10440,2,TAN,SFU1605-600,Ball screw 16 mm x 5 lead x 600 mm,50,EA,2026-09-09,2026-10-13,received,2026-10-09,,Granite State Ag,SO-48287
+PO-10441,1,OST,NU2208-ECP,Cylindrical roller bearing NU2208,12,EA,2026-10-14,2026-11-09,open,,,Summit Packaging Co.,SO-48211
+PO-10441,2,OST,32010-X,Tapered roller bearing 32010,12,EA,2026-10-14,2026-11-09,open,,,Summit Packaging Co.,SO-48212
+PO-10442,1,PIN,HF-075-4SH,"Hose assembly 3/4 in, 4SH, 48 in",24,EA,2026-11-02,2026-11-24,received,2026-11-20,,Northwind Mechanical,SO-48288
+PO-10443,1,DUA,TAPE-2-110Y,Packing tape 2 in x 110 yd,20,CS,2026-10-12,2026-11-06,received,2026-11-18,,Summit Packaging Co.,SO-48231
+PO-10444,1,HAL,ACT-PN-DA-60,"Pneumatic actuator, double acting, size 60",6,EA,2026-10-21,2026-11-09,received,2026-11-18,,Lakeshore Controls,SO-48244
+PO-10445,1,PIN,PV-16-RH,"Piston pump 16 cc, RH rotation",20,EA,2026-10-30,2026-12-02,open,,,STOCK,STOCK
+PO-10445,2,PIN,HC-2.5X10-TR,Tie-rod cylinder 2.5 bore x 10 stroke,50,EA,2026-10-30,2026-12-02,open,,,STOCK,STOCK
+PO-10446,1,PIN,DCV-D03-24V,"Directional valve D03, 24 VDC",6,EA,2026-10-16,2026-11-11,received,2026-11-23,,Acme Fabrication,SO-48215
+PO-10446,2,PIN,RV-SAE8-3000,"Relief valve SAE-8, 3000 psi",6,EA,2026-10-21,2026-11-11,received,2026-11-17,,Acme Fabrication,SO-48216
+PO-10447,1,HAL,GV-3-150-CS,"Gate valve 3 in, class 150, carbon steel",200,EA,2026-10-12,2026-11-12,received,2026-11-10,,Summit Packaging Co.,SO-48289
+PO-10448,1,TAN,LM20UU,Linear bushing 20 mm,40,EA,2026-10-27,2026-11-10,received,2026-11-23,,Acme Fabrication,SO-48246
+PO-10449,1,BRN,ANG-2X2X025-20,Angle 2 x 2 x 1/4 x 20 ft,80,EA,2026-10-15,2026-11-10,received,2026-11-18,,Ridgeline HVAC,SO-48239
+PO-10450,1,MAR,THHN-12-500-BK,"THHN 12 AWG, 500 ft reel, black",50,RL,2026-09-17,2026-10-02,received,2026-09-30,,Summit Packaging Co.,SO-48290
+PO-10450,2,MAR,WP-GFCI-20,Weather-resistant GFCI receptacle 20A,200,EA,2026-09-17,2026-10-02,received,2026-09-30,,Summit Packaging Co.,SO-48290
+PO-10450,3,MAR,LB-075,Conduit body LB 3/4 in,200,EA,2026-09-17,2026-10-02,received,2026-09-30,,Summit Packaging Co.,SO-48290
+PO-10451,1,MAR,WP-GFCI-20,Weather-resistant GFCI receptacle 20A,50,EA,2026-10-19,2026-11-13,received,2026-11-24,,Lakeshore Controls,SO-48222
+PO-10452,1,KES,ANC-1/2X4-WDG,Wedge anchor 1/2 x 4,200,EA,2026-10-19,2026-11-12,received,2026-11-10,,Granite State Ag,SO-48291
+PO-10453,1,PIN,HC-2.5X10-TR,Tie-rod cylinder 2.5 bore x 10 stroke,40,EA,2026-09-03,2026-09-18,received,2026-09-18,,Lakeshore Controls,SO-48292
+PO-10453,2,PIN,PV-16-RH,"Piston pump 16 cc, RH rotation",200,EA,2026-09-03,2026-09-18,received,2026-09-16,,Lakeshore Controls,SO-48292
+PO-10453,3,PIN,RV-SAE8-3000,"Relief valve SAE-8, 3000 psi",500,EA,2026-09-03,2026-09-18,received,2026-09-16,,Lakeshore Controls,SO-48292
+PO-10454,1,DUA,EDGE-2X2X48,Edge protector 2x2x48,25,BDL,2026-10-27,2026-11-13,received,2026-11-24,,Summit Packaging Co.,SO-48243
+PO-10455,1,TAN,HGH20CA,Linear guide block 20 mm,16,EA,2026-10-19,2026-11-16,received,2026-11-27,,Granite State Ag,SO-48227
+PO-10455,2,TAN,BK12,"Ball screw support unit, fixed side",16,EA,2026-10-20,2026-11-16,open,,,Granite State Ag,SO-48228
+PO-10456,1,TAN,LM20UU,Linear bushing 20 mm,24,EA,2026-09-18,2026-10-08,received,2026-10-07,,Northwind Mechanical,SO-48293
+PO-10456,2,TAN,BK12,"Ball screw support unit, fixed side",12,EA,2026-09-18,2026-10-08,received,2026-10-05,,Northwind Mechanical,SO-48293
+PO-10456,3,TAN,SFU1605-600,Ball screw 16 mm x 5 lead x 600 mm,10,EA,2026-09-18,2026-10-08,received,2026-10-06,,Northwind Mechanical,SO-48293
+PO-10457,1,HAL,CV-1-SWING-BR,"Swing check valve 1 in, bronze",30,EA,2026-10-28,2026-11-16,received,2026-11-27,,Northwind Mechanical,SO-48236
+PO-10458,1,BRN,RB-1-1018-12,"Round bar 1 in, 1018, 12 ft",40,EA,2026-10-30,2026-11-17,received,2026-11-23,,Granite State Ag,SO-48245
+PO-10459,1,KES,ANC-1/2X4-WDG,Wedge anchor 1/2 x 4,300,EA,2026-10-21,2026-11-17,open,,,Ridgeline HVAC,SO-48205
+PO-10460,1,MAR,THHN-12-500-BK,"THHN 12 AWG, 500 ft reel, black",10,RL,2026-10-23,2026-11-13,received,2026-11-13,,STOCK,STOCK
+PO-10460,2,MAR,QO120,Plug-on breaker 1P 20A,24,EA,2026-10-23,2026-11-13,received,2026-11-10,,STOCK,STOCK
+PO-10460,3,MAR,EMT-3/4-10,EMT conduit 3/4 in x 10 ft,24,EA,2026-10-23,2026-11-13,received,2026-11-12,,STOCK,STOCK
+PO-10461,1,BRN,ANG-2X2X025-20,Angle 2 x 2 x 1/4 x 20 ft,20,EA,2026-10-22,2026-11-23,received,2026-11-18,,STOCK,STOCK
+PO-10461,2,BRN,RB-1-1018-12,"Round bar 1 in, 1018, 12 ft",50,EA,2026-10-22,2026-11-23,received,2026-11-18,,STOCK,STOCK
+PO-10461,3,BRN,TS-2X2X188-24,Square tube 2 x 2 x 3/16 x 24 ft,10,EA,2026-10-22,2026-11-23,received,2026-11-20,,STOCK,STOCK
+PO-10462,1,DUA,PLT-48X40-HT,"Pallet 48x40, heat treated",100,EA,2026-10-23,2026-11-18,open,,,Summit Packaging Co.,SO-48232
+PO-10463,1,KES,HHCS-1/2-13X2-ZP,"Hex cap screw 1/2-13 x 2, zinc",800,EA,2026-11-04,2026-11-19,received,2026-11-30,,Acme Fabrication,SO-48248
+PO-10464,1,MAR,PVC-S40-1-10,"PVC schedule 40, 1 in x 10 ft",150,EA,2026-11-02,2026-11-19,received,2026-11-24,,Summit Packaging Co.,SO-48223
+PO-10465,1,MAR,QO120,Plug-on breaker 1P 20A,40,EA,2026-09-17,2026-10-13,received,2026-10-13,,Acme Fabrication,SO-48294
+PO-10465,2,MAR,PVC-S40-1-10,"PVC schedule 40, 1 in x 10 ft",10,EA,2026-09-17,2026-10-13,received,2026-10-09,,Acme Fabrication,SO-48294
+PO-10466,1,BRN,TS-2X2X188-24,Square tube 2 x 2 x 3/16 x 24 ft,30,EA,2026-11-03,2026-11-20,received,2026-11-30,,Northwind Mechanical,SO-48240
+PO-10467,1,MAR,WP-GFCI-20,Weather-resistant GFCI receptacle 20A,24,EA,2026-10-02,2026-11-02,received,2026-10-28,,Acme Fabrication,SO-48295
+PO-10467,2,MAR,LB-075,Conduit body LB 3/4 in,40,EA,2026-10-02,2026-11-02,received,2026-11-02,,Acme Fabrication,SO-48295
+PO-10468,1,PIN,PV-16-RH,"Piston pump 16 cc, RH rotation",2,EA,2026-11-09,2026-11-23,open,,,Acme Fabrication,SO-48217
+PO-10469,1,BRN,TS-2X2X188-24,Square tube 2 x 2 x 3/16 x 24 ft,20,EA,2026-10-12,2026-11-09,received,2026-11-09,,Ridgeline HVAC,SO-48296
+PO-10469,2,BRN,ANG-2X2X025-20,Angle 2 x 2 x 1/4 x 20 ft,500,EA,2026-10-12,2026-11-09,received,2026-11-04,,Ridgeline HVAC,SO-48296
+PO-10469,3,BRN,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",500,EA,2026-10-12,2026-11-09,received,2026-11-04,,Ridgeline HVAC,SO-48296
+PO-10470,1,KES,CB-3/8-16X1.5-G5,"Carriage bolt 3/8-16 x 1-1/2, grade 5",600,EA,2026-10-28,2026-11-24,open,,,Acme Fabrication,SO-48206
+PO-10471,1,PIN,RV-SAE8-3000,"Relief valve SAE-8, 3000 psi",10,EA,2026-10-26,2026-11-24,received,2026-11-23,,Northwind Mechanical,SO-48297
+PO-10472,1,DUA,TAPE-2-110Y,Packing tape 2 in x 110 yd,40,CS,2026-10-26,2026-11-19,received,2026-11-16,,Summit Packaging Co.,SO-48298
+PO-10472,2,DUA,STR-48-80G,"Stretch film 18 in x 1500 ft, 80 ga",12,RL,2026-10-26,2026-11-19,received,2026-11-17,,Summit Packaging Co.,SO-48298
+PO-10473,1,KES,CB-3/8-16X1.5-G5,"Carriage bolt 3/8-16 x 1-1/2, grade 5",10,EA,2026-10-02,2026-11-06,received,2026-11-04,,Ridgeline HVAC,SO-48299
+PO-10474,1,HAL,GV-3-150-CS,"Gate valve 3 in, class 150, carbon steel",10,EA,2026-11-09,2026-11-23,received,2026-11-19,,Acme Fabrication,SO-48300
+PO-10474,2,HAL,CV-1-SWING-BR,"Swing check valve 1 in, bronze",50,EA,2026-11-09,2026-11-23,received,2026-11-19,,Acme Fabrication,SO-48300
+PO-10474,3,HAL,ACT-PN-DA-60,"Pneumatic actuator, double acting, size 60",40,EA,2026-11-09,2026-11-23,received,2026-11-20,,Acme Fabrication,SO-48300
+PO-10475,1,BRN,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",100,EA,2026-11-02,2026-11-18,received,2026-11-18,,Lakeshore Controls,SO-48301
+PO-10476,1,PIN,DCV-D03-24V,"Directional valve D03, 24 VDC",10,EA,2026-10-07,2026-10-27,received,2026-10-22,,Northwind Mechanical,SO-48302
+PO-10476,2,PIN,HF-075-4SH,"Hose assembly 3/4 in, 4SH, 48 in",50,EA,2026-10-07,2026-10-27,received,2026-10-26,,Northwind Mechanical,SO-48302
+PO-10476,3,PIN,PV-16-RH,"Piston pump 16 cc, RH rotation",200,EA,2026-10-07,2026-10-27,received,2026-10-26,,Northwind Mechanical,SO-48302
+PO-10477,1,PIN,DCV-D03-24V,"Directional valve D03, 24 VDC",50,EA,2026-10-20,2026-11-04,received,2026-10-30,,Northwind Mechanical,SO-48303
+PO-10478,1,OST,32010-X,Tapered roller bearing 32010,40,EA,2026-09-09,2026-10-13,received,2026-10-08,,STOCK,STOCK
+PO-10479,1,KES,CB-3/8-16X1.5-G5,"Carriage bolt 3/8-16 x 1-1/2, grade 5",12,EA,2026-10-21,2026-11-19,received,2026-11-18,,Northwind Mechanical,SO-48304
+PO-10480,1,PIN,HC-2.5X10-TR,Tie-rod cylinder 2.5 bore x 10 stroke,100,EA,2026-10-05,2026-10-19,received,2026-10-16,,Ridgeline HVAC,SO-48305
+PO-10481,1,KES,HHCS-1/2-13X2-ZP,"Hex cap screw 1/2-13 x 2, zinc",40,EA,2026-10-12,2026-10-23,received,2026-10-20,,Acme Fabrication,SO-48306
+PO-10481,2,KES,FW-5/8-USS,Flat washer 5/8 USS,100,EA,2026-10-12,2026-10-23,received,2026-10-23,,Acme Fabrication,SO-48306
+PO-10482,1,HAL,GV-3-150-CS,"Gate valve 3 in, class 150, carbon steel",500,EA,2026-10-05,2026-10-21,received,2026-10-21,,Summit Packaging Co.,SO-48307
+PO-10483,1,KES,HHCS-1/2-13X2-ZP,"Hex cap screw 1/2-13 x 2, zinc",10,EA,2026-10-29,2026-11-11,received,2026-11-11,,Granite State Ag,SO-48308
+PO-10483,2,KES,FW-5/8-USS,Flat washer 5/8 USS,20,EA,2026-10-29,2026-11-11,received,2026-11-06,,Granite State Ag,SO-48308
+PO-10484,1,DUA,TAPE-2-110Y,Packing tape 2 in x 110 yd,10,CS,2026-10-20,2026-11-11,received,2026-11-11,,STOCK,STOCK
+PO-10485,1,BRN,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",20,EA,2026-09-02,2026-09-17,received,2026-09-17,,Summit Packaging Co.,SO-48309
+PO-10485,2,BRN,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",100,EA,2026-09-02,2026-09-17,received,2026-09-15,,Summit Packaging Co.,SO-48309
+PO-10485,3,BRN,ANG-2X2X025-20,Angle 2 x 2 x 1/4 x 20 ft,12,EA,2026-09-02,2026-09-17,received,2026-09-14,,Summit Packaging Co.,SO-48309
+PO-10486,1,DUA,STR-48-80G,"Stretch film 18 in x 1500 ft, 80 ga",40,RL,2026-09-09,2026-10-07,received,2026-10-07,,Granite State Ag,SO-48310
+PO-10486,2,DUA,TAPE-2-110Y,Packing tape 2 in x 110 yd,40,CS,2026-09-09,2026-10-07,received,2026-10-02,,Granite State Ag,SO-48310
+PO-10486,3,DUA,STR-48-80G,"Stretch film 18 in x 1500 ft, 80 ga",10,RL,2026-09-09,2026-10-07,received,2026-10-07,,Granite State Ag,SO-48310
+PO-10487,1,MAR,QO120,Plug-on breaker 1P 20A,100,EA,2026-10-28,2026-11-09,received,2026-11-05,,Granite State Ag,SO-48311
+PO-10487,2,MAR,PVC-S40-1-10,"PVC schedule 40, 1 in x 10 ft",10,EA,2026-10-28,2026-11-09,received,2026-11-04,,Granite State Ag,SO-48311
+PO-10487,3,MAR,QO120,Plug-on breaker 1P 20A,12,EA,2026-10-28,2026-11-09,received,2026-11-09,,Granite State Ag,SO-48311
+PO-10488,1,BRN,RB-1-1018-12,"Round bar 1 in, 1018, 12 ft",200,EA,2026-09-21,2026-10-26,received,2026-10-22,,Granite State Ag,SO-48312
+PO-10488,2,BRN,TS-2X2X188-24,Square tube 2 x 2 x 3/16 x 24 ft,10,EA,2026-09-21,2026-10-26,received,2026-10-22,,Granite State Ag,SO-48312
+PO-10489,1,OST,UCP205-16,Pillow block unit 1 in bore,24,EA,2026-09-02,2026-09-25,received,2026-09-22,,Northwind Mechanical,SO-48313
+PO-10489,2,OST,32010-X,Tapered roller bearing 32010,100,EA,2026-09-02,2026-09-25,received,2026-09-23,,Northwind Mechanical,SO-48313
+PO-10490,1,MAR,QO120,Plug-on breaker 1P 20A,200,EA,2026-09-22,2026-10-15,received,2026-10-13,,STOCK,STOCK
+PO-10491,1,OST,6204-2RS,"Deep groove ball bearing 6204, sealed",100,EA,2026-09-07,2026-10-08,received,2026-10-05,,Acme Fabrication,SO-48314
+PO-10492,1,DUA,STR-48-80G,"Stretch film 18 in x 1500 ft, 80 ga",200,RL,2026-09-02,2026-10-05,received,2026-10-01,,STOCK,STOCK
+PO-10493,1,MAR,PVC-S40-1-10,"PVC schedule 40, 1 in x 10 ft",100,EA,2026-11-02,2026-12-07,open,,,Acme Fabrication,SO-48315
+PO-10493,2,MAR,EMT-3/4-10,EMT conduit 3/4 in x 10 ft,500,EA,2026-11-02,2026-12-07,open,,,Acme Fabrication,SO-48315
+PO-10494,1,MAR,QO120,Plug-on breaker 1P 20A,500,EA,2026-11-16,2026-12-04,open,,,Granite State Ag,SO-48316
+PO-10494,2,MAR,THHN-12-500-BK,"THHN 12 AWG, 500 ft reel, black",500,RL,2026-11-16,2026-12-04,open,,,Granite State Ag,SO-48316
+PO-10494,3,MAR,QO120,Plug-on breaker 1P 20A,10,EA,2026-11-16,2026-12-04,open,,,Granite State Ag,SO-48316
+PO-10495,1,MAR,THHN-12-500-BK,"THHN 12 AWG, 500 ft reel, black",200,RL,2026-11-02,2026-11-19,received,2026-11-17,,Northwind Mechanical,SO-48317
+PO-10495,2,MAR,QO120,Plug-on breaker 1P 20A,500,EA,2026-11-02,2026-11-19,received,2026-11-16,,Northwind Mechanical,SO-48317
+PO-10495,3,MAR,WP-GFCI-20,Weather-resistant GFCI receptacle 20A,12,EA,2026-11-02,2026-11-19,received,2026-11-18,,Northwind Mechanical,SO-48317
+PO-10496,1,BRN,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",40,EA,2026-09-09,2026-10-01,received,2026-09-28,,Lakeshore Controls,SO-48318
+PO-10496,2,BRN,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",24,EA,2026-09-09,2026-10-01,received,2026-09-30,,Lakeshore Controls,SO-48318
+PO-10497,1,TAN,SFU1605-600,Ball screw 16 mm x 5 lead x 600 mm,20,EA,2026-10-13,2026-10-27,received,2026-10-26,,STOCK,STOCK
+PO-10497,2,TAN,LM20UU,Linear bushing 20 mm,10,EA,2026-10-13,2026-10-27,received,2026-10-26,,STOCK,STOCK
+PO-10498,1,KES,SHCS-M10X40-129,"Socket head cap screw M10 x 40, 12.9",20,EA,2026-10-16,2026-11-05,received,2026-11-03,,Summit Packaging Co.,SO-48319
+PO-10498,2,KES,HHCS-1/2-13X2-ZP,"Hex cap screw 1/2-13 x 2, zinc",40,EA,2026-10-16,2026-11-05,received,2026-11-04,,Summit Packaging Co.,SO-48319
+PO-10499,1,KES,FW-5/8-USS,Flat washer 5/8 USS,100,EA,2026-09-10,2026-09-23,received,2026-09-21,,Summit Packaging Co.,SO-48320
+PO-10499,2,KES,ANC-1/2X4-WDG,Wedge anchor 1/2 x 4,100,EA,2026-09-10,2026-09-23,received,2026-09-18,,Summit Packaging Co.,SO-48320
+PO-10499,3,KES,SHCS-M10X40-129,"Socket head cap screw M10 x 40, 12.9",12,EA,2026-09-10,2026-09-23,received,2026-09-21,,Summit Packaging Co.,SO-48320
+PO-10500,1,KES,CB-3/8-16X1.5-G5,"Carriage bolt 3/8-16 x 1-1/2, grade 5",20,EA,2026-10-07,2026-11-05,received,2026-11-04,,Northwind Mechanical,SO-48321
+PO-10501,1,TAN,HGH20CA,Linear guide block 20 mm,12,EA,2026-09-04,2026-10-06,received,2026-10-06,,Lakeshore Controls,SO-48322
+PO-10501,2,TAN,LM20UU,Linear bushing 20 mm,40,EA,2026-09-04,2026-10-06,received,2026-10-02,,Lakeshore Controls,SO-48322
+PO-10502,1,BRN,RB-1-1018-12,"Round bar 1 in, 1018, 12 ft",100,EA,2026-11-16,2026-12-09,open,,,Summit Packaging Co.,SO-48323
+PO-10502,2,BRN,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",40,EA,2026-11-16,2026-12-09,open,,,Summit Packaging Co.,SO-48323
+PO-10502,3,BRN,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",24,EA,2026-11-16,2026-12-09,open,,,Summit Packaging Co.,SO-48323
+PO-10503,1,DUA,RSC-12X10X8-200,"Shipping box 12x10x8, 200# test",24,BDL,2026-09-21,2026-10-01,received,2026-10-01,,Northwind Mechanical,SO-48324
+PO-10503,2,DUA,PLT-48X40-HT,"Pallet 48x40, heat treated",24,EA,2026-09-21,2026-10-01,received,2026-09-30,,Northwind Mechanical,SO-48324
+PO-10504,1,BRN,ANG-2X2X025-20,Angle 2 x 2 x 1/4 x 20 ft,20,EA,2026-09-14,2026-10-05,received,2026-10-02,,Summit Packaging Co.,SO-48325
+PO-10504,2,BRN,RB-1-1018-12,"Round bar 1 in, 1018, 12 ft",24,EA,2026-09-14,2026-10-05,received,2026-09-30,,Summit Packaging Co.,SO-48325

@@ -1,0 +1,17 @@
+po,line,supplier_id,supplier,sku,description,qty_open,uom,promised,days_late,customer,sales_order
+PO-10418,3,MAR,Marlow Electrical Supply,QO120,Plug-on breaker 1P 20A,60,EA,2026-10-21,20,Northwind Mechanical,SO-48220
+PO-10421,2,TAN,Tanaka Precision,SBR16-1000,Supported linear rail 16 mm x 1000 mm,10,EA,2026-10-23,18,Lakeshore Controls,SO-48225
+PO-10424,2,DUA,Duarte Packaging,STR-48-80G,"Stretch film 18 in x 1500 ft, 80 ga",40,RL,2026-10-26,15,Summit Packaging Co.,SO-48230
+PO-10428,1,OST,Ostrava Bearing Works,UCP205-16,Pillow block unit 1 in bore,40,EA,2026-10-30,11,Granite State Ag,SO-48209
+PO-10428,2,OST,Ostrava Bearing Works,6204-2RS,"Deep groove ball bearing 6204, sealed",60,EA,2026-10-30,11,Granite State Ag,SO-48210
+PO-10430,1,BRN,Brennan Steel Products,PL-025-48X96-A36,"Plate 1/4 x 48 x 96, A36",40,EA,2026-10-29,12,Acme Fabrication,SO-48237
+PO-10433,1,HAL,Halvorsen Valve,BFV-4-LUG-EPDM,"Butterfly valve 4 in, lug, EPDM seat",8,EA,2026-11-02,8,Ridgeline HVAC,SO-48234
+PO-10435,1,OST,Ostrava Bearing Works,6306-ZZ,"Deep groove ball bearing 6306, shielded",80,EA,2026-11-03,7,STOCK,STOCK
+PO-10436,1,PIN,Pinecrest Hydraulics,HF-075-4SH,"Hose assembly 3/4 in, 4SH, 48 in",12,EA,2026-11-03,7,Northwind Mechanical,SO-48247
+PO-10437,1,KES,Kessler Fasteners,SHCS-M10X40-129,"Socket head cap screw M10 x 40, 12.9",250,EA,2026-11-04,6,Lakeshore Controls,SO-48203
+PO-10437,2,KES,Kessler Fasteners,FW-5/8-USS,Flat washer 5/8 USS,2000,EA,2026-11-04,6,Lakeshore Controls,SO-48204
+PO-10439,1,TAN,Tanaka Precision,SFU1605-600,Ball screw 16 mm x 5 lead x 600 mm,6,EA,2026-11-05,5,Granite State Ag,SO-48226
+PO-10441,1,OST,Ostrava Bearing Works,NU2208-ECP,Cylindrical roller bearing NU2208,12,EA,2026-11-09,1,Summit Packaging Co.,SO-48211
+PO-10441,2,OST,Ostrava Bearing Works,32010-X,Tapered roller bearing 32010,12,EA,2026-11-09,1,Summit Packaging Co.,SO-48212
+PO-10443,1,DUA,Duarte Packaging,TAPE-2-110Y,Packing tape 2 in x 110 yd,20,CS,2026-11-06,4,Summit Packaging Co.,SO-48231
+PO-10444,1,HAL,Halvorsen Valve,ACT-PN-DA-60,"Pneumatic actuator, double acting, size 60",6,EA,2026-11-09,1,Lakeshore Controls,SO-48244

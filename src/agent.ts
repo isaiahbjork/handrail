@@ -93,6 +93,16 @@ export async function runAgent<App>(agent: Agent<App>, prompt: string, opts: Run
       return fail("blocked", `${tool.name} is blocked by policy for this agent. Nothing was done; the attempt is logged.`);
     }
 
+    if (tool.check) {
+      const checkCtx: ToolContext<App> = { app, runId, model: () => Promise.reject(new Error(`${tool.name}.check cannot call a model.`)) };
+      try {
+        await tool.check(parsed.data, checkCtx);
+      } catch (error) {
+        if (error instanceof ToolError) return fail("invalid", error.message);
+        throw error;
+      }
+    }
+
     if (tool.policy === "needs_approval") {
       const seq = ledger.addStep(runId, { ...base, input: parsed.data, policy: tool.policy, status: "queued" });
       const approvalId = ledger.createApproval({

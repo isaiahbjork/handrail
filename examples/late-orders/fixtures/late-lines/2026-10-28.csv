@@ -1,0 +1,15 @@
+po,line,supplier_id,supplier,sku,description,qty_open,uom,promised,days_late,customer,sales_order
+PO-10405,1,OST,Ostrava Bearing Works,6204-2RS,"Deep groove ball bearing 6204, sealed",200,EA,2026-10-14,14,STOCK,STOCK
+PO-10405,2,OST,Ostrava Bearing Works,6306-ZZ,"Deep groove ball bearing 6306, shielded",120,EA,2026-10-14,14,Northwind Mechanical,SO-48207
+PO-10405,3,OST,Ostrava Bearing Works,22216-EK,"Spherical roller bearing 22216, tapered bore",6,EA,2026-10-14,14,Northwind Mechanical,SO-48208
+PO-10409,1,PIN,Pinecrest Hydraulics,HC-2.5X10-TR,Tie-rod cylinder 2.5 bore x 10 stroke,4,EA,2026-10-15,13,Ridgeline HVAC,SO-48213
+PO-10415,1,HAL,Halvorsen Valve,BV-2-316-FP,"Ball valve 2 in, 316 SS, full port",12,EA,2026-10-20,8,Granite State Ag,SO-48233
+PO-10418,1,MAR,Marlow Electrical Supply,THHN-12-500-BK,"THHN 12 AWG, 500 ft reel, black",20,RL,2026-10-21,7,Northwind Mechanical,SO-48218
+PO-10418,2,MAR,Marlow Electrical Supply,EMT-3/4-10,EMT conduit 3/4 in x 10 ft,200,EA,2026-10-21,7,Northwind Mechanical,SO-48219
+PO-10418,3,MAR,Marlow Electrical Supply,QO120,Plug-on breaker 1P 20A,60,EA,2026-10-21,7,Northwind Mechanical,SO-48220
+PO-10418,4,MAR,Marlow Electrical Supply,LB-075,Conduit body LB 3/4 in,100,EA,2026-10-21,7,Northwind Mechanical,SO-48221
+PO-10421,1,TAN,Tanaka Precision,LM20UU,Linear bushing 20 mm,80,EA,2026-10-23,5,Lakeshore Controls,SO-48224
+PO-10421,2,TAN,Tanaka Precision,SBR16-1000,Supported linear rail 16 mm x 1000 mm,10,EA,2026-10-23,5,Lakeshore Controls,SO-48225
+PO-10424,1,DUA,Duarte Packaging,RSC-12X10X8-200,"Shipping box 12x10x8, 200# test",30,BDL,2026-10-26,2,Summit Packaging Co.,SO-48229
+PO-10424,2,DUA,Duarte Packaging,STR-48-80G,"Stretch film 18 in x 1500 ft, 80 ga",40,RL,2026-10-26,2,Summit Packaging Co.,SO-48230
+PO-10426,1,KES,Kessler Fasteners,FW-5/8-USS,Flat washer 5/8 USS,1500,EA,2026-10-27,1,Northwind Mechanical,SO-48241
