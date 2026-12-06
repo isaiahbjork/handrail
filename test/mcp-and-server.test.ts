@@ -75,7 +75,11 @@ describe("console server", () => {
     expect(((await ok.json()) as { status: string }).status).toBe("approved");
     expect((await post({ authorization: `Bearer ${token}` })).status).toBe(409);
 
-    const runs = (await (await app.request("/api/runs")).json()) as unknown[];
+    const auth = { headers: { authorization: `Bearer ${token}` } };
+    expect((await app.request("/api/runs")).status).toBe(401); // company data needs the token too
+    const runs = (await (await app.request("/api/runs", auth)).json()) as unknown[];
     expect(runs).toHaveLength(12);
+    expect((await app.request("/api/runs/run_nope", auth)).status).toBe(404);
+    expect((await app.request("http://attacker.example/api/runs", auth)).status).toBe(403); // DNS rebinding
   });
 });

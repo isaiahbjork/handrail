@@ -26,6 +26,7 @@ function agentWith(stock: Record<string, number>, outbox: string[], system = "Yo
         description: "d",
         input: z.object({ body: z.string() }),
         policy: "needs_approval",
+        editable: ["body"],
         run: (i: { body: string }) => {
           outbox.push(i.body);
           return { sent: true };

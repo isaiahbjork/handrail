@@ -28,6 +28,7 @@ function setup() {
       description: "Send an email.",
       input: z.object({ to: z.string(), body: z.string() }),
       policy: "needs_approval",
+      editable: ["body"],
       run: (input, ctx) => {
         ctx.app.sent.push(`${input.to}: ${input.body}`);
         return { sent: true };
